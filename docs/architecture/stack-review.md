@@ -124,10 +124,11 @@ commands. The provider APIs/model are not shell executables.
   separate authorization. No `--prod`, account changes, automatic deploy or
   production migration. No deployment command was executed.
 - Gitleaks writes `reports/secrets.sarif`; OSV writes
-  `reports/dependencies.sarif` through the temporary owner-authorized FB-7
-  adapter (ADR-0003). It publishes unchanged original bytes only after native
-  execution and full SARIF validation. No `|| true`, fabricated clean reports
-  or reused reports; execution/validation failure publishes nothing.
+  `reports/dependencies.sarif`, each by its direct native command (2026-11-28,
+  #24: the temporary FB-7 adapter of ADR-0003 is retired, see *Framework
+  v5.5.0* below). The native gate checks the exit against the row's
+  `completed_exit_codes` and the SARIF. No `|| true`, fabricated clean reports
+  or reused reports.
 - Test-suite commands and JUnit/Cobertura/measurement settings belong in the
   verification plan at their appropriate later stages; test code is not
   implemented by this stack proposal.
@@ -175,8 +176,12 @@ No real OSV binary was installed or run; it is not a vulnerability scan.
 
 ### Authorized temporary mitigation (ADR-0003)
 
-The owner authorized an adapter outside `.framework`, now invoked by **both**
-scanner rows. It checks native status, validates the complete vendored OASIS
+*Retired on 2026-11-28 (#24): see Framework v5.5.0 below. This section is the
+historical record of the adapter; no scanner row invokes it and CI no longer
+runs its tests.*
+
+The owner authorized an adapter outside `.framework`, invoked by **both**
+scanner rows until its retirement. It checked native status, validates the complete vendored OASIS
 SARIF 2.1.0 schema plus execution/result consistency, and atomically publishes
 only the original bytes. Any operational or validation error withholds the
 configured results file, so the gate reports `SCAN_NOT_RUN`. Diagnostics/raw data stay privately under
@@ -195,11 +200,11 @@ the actual commands/adapter and real gate with scanner doubles, including
 127/128, `{}`, malformed/missing reports, status mismatches, stale reports,
 signals/timeouts and legitimate findings. Additional tests cover both actual
 rows together, missing binary/validator, schema integrity and cached-run
-replay. Product-owned CI runs the tests without scanner installation or
+replay. Product-owned CI ran the tests without scanner installation or
 provider access. Neither remote CI success nor native-binary verification is
 claimed by this local evidence.
 
-See [contract, limits, primary sources and removal criteria](../../tools/security/README.md).
+See [removal evidence and primary sources](../../tools/security/README.md); the adapter's contract is in git history.
 
 ### Framework v5.4.9: native exit check, adapter kept (FB-11)
 
@@ -218,6 +223,18 @@ and a Gitleaks leak exit with zero results as clean scans (FB-11, filed
 upstream). `tools/security/native_gate_regressions.py` runs the regressions
 against the native gate without the adapter: 18 of 20 pass, and the two
 failures are FB-11's. The adapter goes once every case passes (ADR-0003).
+
+### Framework v5.5.0: adapter retired (FB-11 fixed)
+
+Framework 5.4.11 fixed FB-11: an empty `runs` list, and a finished exit other
+than 0 with no result, are `SCAN_NOT_RUN`. On 2026-11-28 all 20 cases of
+`tools/security/native_gate_regressions.py` passed against the native gate of
+v5.5.0 (43d3010), so the adapter, its vendored schema, its tests and its CI
+steps were removed (#24). Both rows run their direct native commands again,
+with the same pinned versions and `completed_exit_codes`; Gitleaks keeps
+`--exit-code 3`, now on its own command line. This is the only change to
+`stack.yaml` since checkpoint 3 was re-approved in #22, so checkpoint 3 needs
+approving again.
 
 Reproduce the version grammar without installation:
 
@@ -271,9 +288,9 @@ The latest results and official generated table are refreshed after each change:
 
 Historical `stack-checks.json` retains the rejected literal 24.x/v1beta and
 missing-version fixtures; those are not the current proposed rows. The
-scanner assurance finding FB-7 was fixed upstream in 5.4.4; its remaining edges
-are FB-11, with the local mitigation and repository-tooling tests recorded in
-ADR-0003. No scanner installation,
+scanner assurance finding FB-7 was fixed upstream in 5.4.4 and its remaining
+edges, FB-11, in 5.4.11; the local mitigation recorded in ADR-0003 is retired
+(2026-11-28). No scanner installation,
 migrated application build, real provider verification, application component/
 test implementation or deployment is claimed. Publication is separately
 owner-authorized; it does not approve the checkpoint or authorize merge.

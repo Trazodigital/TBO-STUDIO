@@ -1,13 +1,15 @@
 """Removal evidence for the temporary FB-7 adapter (ADR-0003): the adapter's
 regressions run against the unchanged native scan_security_gate of the pinned
-framework, with no adapter in the command. The adapter may go only when every
-case passes; on v5.4.9 the two FB-11 cases fail. Not a CI step: run it by hand
-when the framework pin moves.
+framework, with no adapter in the command. On v5.4.9 the two FB-11 cases
+failed; on v5.5.0 (43d3010) all 20 passed, so the adapter was retired (#24).
+Not a CI step: run it by hand when the framework pin moves, and do not move the
+pin while a case fails.
 
 Two cases, a `results` that is an object and a result that is a string, pass on
 SCAN_NOT_RUN or on a crash of the gate: the framework's runner reports a gate
-that raises as GATE_CRASHED, a failed gate, so CI fails closed there too
-(FB-11). Any other case that crashes fails.
+that raises as GATE_CRASHED, a failed gate, so CI fails closed there too. Since
+v5.4.11 the gate reports SCAN_NOT_RUN for both. Any other case that crashes
+fails.
 
 Builds a throwaway copy of the product (qf.yaml + stack.yaml, no git, so no run
 cache), rewrites only the two scanner rows to a stand-in scanner, and asserts the
