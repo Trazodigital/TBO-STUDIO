@@ -1,6 +1,8 @@
 # Stack proposal — evidence and unresolved inputs
 
-Status: **proposal with schema-representable version labels; checkpoint 3 approval still required** (2026-11-12). Read the machine-readable
+Status: **approved at checkpoint 3 in #10 and re-approved in #22; re-approval requested in #26** (2026-11-28),
+after framework v5.5.0 retired the FB-7 adapter and both scanner rows run their
+native commands again (#24, see *Framework v5.5.0* below). Read the machine-readable
 [stack](stack.yaml), [decision](../decisions/0001-personal-framework-test-stack.md),
 [version-granularity decision](../decisions/0002-provider-contract-version-granularity.md),
 and [framework feedback](../../FRAMEWORK_FEEDBACK.md). No product code, packages,
@@ -299,11 +301,15 @@ owner-authorized; it does not approve the checkpoint or authorize merge.
 Host checks still require their configured access; local results do not
 resolve the review against the previously published head.
 
-Latest local result (2026-11-12): `check_stack_decision_gate`,
+Latest local result (2026-11-28, framework v5.5.0 @ 43d3010, on the
+`stack.yaml` with the native scanner commands of #24): `check_stack_decision_gate`,
 `verify_decision_records_gate`, and `check_framework_feedback_gate` **pass**;
-full schema diagnostics are empty. The official stack table was generated
-successfully. The resolver's checkpoint status is reported below; local pass
-is not approval, integration verification, or evidence that a remote service
-runs a selected patch.
+full schema diagnostics against `stack_contract.v2` are empty, so
+`evidence/draft-validation.json` stays `[]`. The official stack table was
+regenerated with `write_stack_table_tool.py` and is unchanged. The resolver's
+checkpoint status is reported below; local pass is not approval, integration
+verification, or evidence that a remote service runs a selected patch.
 
-Resolver: stage `architecture`, status `awaiting_checkpoint`.
+Resolver (`resolve_stage_tool --check`, exit 0, no findings): stage
+`architecture`, status `awaiting_checkpoint` — this pull request's merge, once
+the architect approves its head, is the approval.
