@@ -7,7 +7,7 @@
     "column_fit": "spread",
     "viewBox": [
       1700,
-      2030
+      2230
     ]
   },
   "participants": [
@@ -346,105 +346,145 @@
     },
     {
       "id": "m33",
-      "from": "capture-app",
-      "to": "correction-form",
+      "from": "capture-form",
+      "to": "capture-app",
       "y": 1450,
-      "label": "render the nine fields",
-      "variant": "default"
+      "label": "Continuar on message",
+      "variant": "return"
     },
     {
       "id": "m34",
-      "from": "correction-form",
-      "to": "glass-select",
-      "y": 1490,
-      "label": "pick option",
-      "variant": "default"
-    },
-    {
-      "id": "m35",
-      "from": "glass-select",
-      "to": "correction-form",
-      "y": 1530,
-      "label": "chosen code",
-      "variant": "return"
-    },
-    {
-      "id": "m36",
-      "from": "correction-form",
-      "to": "capture-app",
-      "y": 1570,
-      "label": "review requested",
-      "variant": "return"
-    },
-    {
-      "id": "m37",
       "from": "capture-app",
       "to": "voice-session",
-      "y": 1610,
+      "y": 1490,
       "label": "close(review)",
       "variant": "default"
     },
     {
-      "id": "m38",
+      "id": "m35",
       "from": "voice-session",
       "to": "audio-io",
-      "y": 1650,
+      "y": 1530,
       "label": "stop tracks and playback",
       "variant": "default"
     },
     {
-      "id": "m39",
+      "id": "m36",
       "from": "voice-session",
       "to": "live-channel",
-      "y": 1690,
+      "y": 1570,
       "label": "close the socket",
       "variant": "default"
     },
     {
-      "id": "m40",
+      "id": "m37",
       "from": "voice-session",
       "to": "capture-app",
-      "y": 1730,
+      "y": 1610,
       "label": "voice-closed(g, review)",
       "variant": "return"
     },
     {
-      "id": "m41",
+      "id": "m38",
+      "from": "capture-app",
+      "to": "journey-reducer",
+      "y": 1650,
+      "label": "dispatch review-requested",
+      "variant": "default"
+    },
+    {
+      "id": "m39",
+      "from": "journey-reducer",
+      "to": "capture-app",
+      "y": 1690,
+      "label": "mode review",
+      "variant": "return"
+    },
+    {
+      "id": "m40",
       "from": "capture-app",
       "to": "brief-review",
-      "y": 1770,
+      "y": 1730,
       "label": "render TU BRIEF",
       "variant": "default"
     },
     {
-      "id": "m42",
+      "id": "m41",
       "from": "brief-review",
       "to": "capture-app",
-      "y": 1810,
-      "label": "ENVIAR SOLICITUD",
+      "y": 1770,
+      "label": "correction requested",
       "variant": "return"
     },
     {
-      "id": "m43",
+      "id": "m42",
       "from": "capture-app",
-      "to": "lead-client",
+      "to": "correction-form",
+      "y": 1810,
+      "label": "render the nine fields, voice closed",
+      "variant": "default"
+    },
+    {
+      "id": "m43",
+      "from": "correction-form",
+      "to": "glass-select",
       "y": 1850,
-      "label": "send brief, attempt n",
+      "label": "pick option",
       "variant": "default"
     },
     {
       "id": "m44",
-      "from": "lead-client",
-      "to": "capture-app",
+      "from": "glass-select",
+      "to": "correction-form",
       "y": 1890,
-      "label": "accepted (202) within 10 s",
+      "label": "chosen code",
       "variant": "return"
     },
     {
       "id": "m45",
+      "from": "correction-form",
+      "to": "capture-app",
+      "y": 1930,
+      "label": "review requested",
+      "variant": "return"
+    },
+    {
+      "id": "m46",
+      "from": "capture-app",
+      "to": "brief-review",
+      "y": 1970,
+      "label": "render TU BRIEF again",
+      "variant": "default"
+    },
+    {
+      "id": "m47",
+      "from": "brief-review",
+      "to": "capture-app",
+      "y": 2010,
+      "label": "ENVIAR SOLICITUD",
+      "variant": "return"
+    },
+    {
+      "id": "m48",
+      "from": "capture-app",
+      "to": "lead-client",
+      "y": 2050,
+      "label": "send brief, attempt n",
+      "variant": "default"
+    },
+    {
+      "id": "m49",
+      "from": "lead-client",
+      "to": "capture-app",
+      "y": 2090,
+      "label": "accepted (202) within 10 s",
+      "variant": "return"
+    },
+    {
+      "id": "m50",
       "from": "capture-app",
       "to": "flow-telemetry",
-      "y": 1930,
+      "y": 2130,
       "label": "record envio end, not awaited",
       "variant": "dashed"
     }

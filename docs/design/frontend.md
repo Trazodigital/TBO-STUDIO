@@ -618,19 +618,23 @@ inputs:
   - {name: flow, type: "'contacto' | 'correo' | 'preguntas_proyecto' | 'mensaje_brief' | 'envio' | 'voz_inicio' | 'voz_campos' | 'voz_cierre' | 'recorrido_general'", range: not applicable, unit: not applicable}
   - {name: phase, type: "'start' | 'end' | 'error'", range: not applicable, unit: not applicable}
   - {name: outcome, type: "OutcomeCode | undefined", range: not applicable, unit: not applicable}
+  - {name: attempt key, type: "string | undefined", range: not applicable, unit: not applicable}
 outputs:
   - {name: event, type: "{event: string, requirement: string, correlation_id: string, outcome?: OutcomeCode}", range: not applicable, unit: not applicable}
   - {name: event names, type: int, range: {min: 27, max: 27}, unit: count}
 ```
 
-`start` opens an attempt of that flow with `crypto.randomUUID()`; `end` or
-`error` closes it with the same id; an `end` or `error` with no open
-attempt is dropped. The requirement is fixed per flow: contacto REQ-0166,
+`start` opens an attempt with `crypto.randomUUID()`; `end` or `error`
+closes it with the same id; an `end` or `error` with no open attempt is
+dropped. Attempts are kept per flow and attempt key: every flow has one
+attempt at a time and no key, except `voz_campos`, whose key is the
+`llenar_campo` call's id, so two calls open at once (D6) each pair their
+`start` with their own `end` or `error`. The requirement is fixed per flow: contacto REQ-0166,
 correo REQ-0169, preguntas_proyecto REQ-0172, mensaje_brief REQ-0175, envio
 REQ-0180, voz_inicio REQ-0183, voz_campos REQ-0185, voz_cierre REQ-0187,
 recorrido_general REQ-0188. `outcome` is a closed set of codes (`required`,
 `invalid_email`, `off_catalog`, `unknown_field`, `invalid_value`,
-`rejected`, `failed`, `timeout`, `network`, `aborted`, `mic_denied`,
+`rejected`, `failed`, `timeout`, `network`, `aborted`, `cancelled`, `mic_denied`,
 `mic_unavailable`, the credential failure codes, `connect_failed`,
 `start_timeout`, `go_away`, `channel_error`): never a value, a field
 content, audio or a credential (REQ-0167, REQ-0179).
@@ -658,7 +662,7 @@ the events it dispatches:
 | mensaje_brief | review requested | brief rendered | review refused (`required`, `invalid_email`) |
 | envio | attempt sent | 202 | `rejected`, `failed`, `timeout`, `network` (REQ-0081) |
 | voz_inicio | mic pressed | `voice-active` | the failure code, or `aborted` by review |
-| voz_campos | `llenar_campo` received | `ok` or `rejected` sent | `unknown_field`, `invalid_value` |
+| voz_campos, keyed by the call's id | `llenar_campo` received | `ok` or `rejected` sent | `unknown_field`, `invalid_value`; `cancelled` when the session closes with the call's confirmation pending, no answer sent (REQ-0107, REQ-0102) |
 | voz_cierre | close begun | resources released after `visitor` or `review` | `go_away`, `channel_error`, a start failure (REQ-0197) |
 | recorrido_general | page load, or a retry after a failure | 202 | the delivery outcome that was not 202 |
 
