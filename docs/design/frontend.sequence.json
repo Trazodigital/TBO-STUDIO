@@ -1,0 +1,452 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "frontend — one journey, form and voice",
+    "quality_profile": "showcase",
+    "column_fit": "spread",
+    "viewBox": [
+      1700,
+      2030
+    ]
+  },
+  "participants": [
+    {
+      "id": "glass-select",
+      "type": "frontend",
+      "label": "select"
+    },
+    {
+      "id": "capture-form",
+      "type": "frontend",
+      "label": "form"
+    },
+    {
+      "id": "correction-form",
+      "type": "frontend",
+      "label": "correction"
+    },
+    {
+      "id": "brief-review",
+      "type": "frontend",
+      "label": "brief"
+    },
+    {
+      "id": "voice-control",
+      "type": "frontend",
+      "label": "voice-ui"
+    },
+    {
+      "id": "capture-app",
+      "type": "frontend",
+      "label": "app"
+    },
+    {
+      "id": "field-catalog",
+      "type": "backend",
+      "label": "catalog"
+    },
+    {
+      "id": "journey-reducer",
+      "type": "backend",
+      "label": "reducer"
+    },
+    {
+      "id": "field-validator",
+      "type": "security",
+      "label": "validator"
+    },
+    {
+      "id": "voice-proposal-resolver",
+      "type": "security",
+      "label": "resolver"
+    },
+    {
+      "id": "voice-session",
+      "type": "backend",
+      "label": "session"
+    },
+    {
+      "id": "audio-io",
+      "type": "backend",
+      "label": "audio-io"
+    },
+    {
+      "id": "live-channel",
+      "type": "backend",
+      "label": "live"
+    },
+    {
+      "id": "lead-client",
+      "type": "backend",
+      "label": "lead"
+    },
+    {
+      "id": "flow-telemetry",
+      "type": "backend",
+      "label": "telemetry"
+    }
+  ],
+  "messages": [
+    {
+      "id": "m1",
+      "from": "capture-app",
+      "to": "field-catalog",
+      "y": 170,
+      "label": "read the nine field definitions",
+      "variant": "default"
+    },
+    {
+      "id": "m2",
+      "from": "field-catalog",
+      "to": "capture-app",
+      "y": 210,
+      "label": "fields, catalogs, limits",
+      "variant": "return"
+    },
+    {
+      "id": "m3",
+      "from": "capture-app",
+      "to": "capture-form",
+      "y": 250,
+      "label": "render DATOS DE CONTACTO",
+      "variant": "default"
+    },
+    {
+      "id": "m4",
+      "from": "capture-form",
+      "to": "capture-app",
+      "y": 290,
+      "label": "Continuar: name, phone, company",
+      "variant": "return"
+    },
+    {
+      "id": "m5",
+      "from": "capture-app",
+      "to": "journey-reducer",
+      "y": 330,
+      "label": "dispatch continue-pressed",
+      "variant": "default"
+    },
+    {
+      "id": "m6",
+      "from": "journey-reducer",
+      "to": "field-validator",
+      "y": 370,
+      "label": "validate name",
+      "variant": "default"
+    },
+    {
+      "id": "m7",
+      "from": "field-validator",
+      "to": "field-catalog",
+      "y": 410,
+      "label": "rules of name",
+      "variant": "default"
+    },
+    {
+      "id": "m8",
+      "from": "field-catalog",
+      "to": "field-validator",
+      "y": 450,
+      "label": "required text, 120",
+      "variant": "return"
+    },
+    {
+      "id": "m9",
+      "from": "field-validator",
+      "to": "journey-reducer",
+      "y": 490,
+      "label": "valid, trimmed",
+      "variant": "return"
+    },
+    {
+      "id": "m10",
+      "from": "journey-reducer",
+      "to": "capture-app",
+      "y": 530,
+      "label": "next state: step email",
+      "variant": "return"
+    },
+    {
+      "id": "m11",
+      "from": "capture-app",
+      "to": "flow-telemetry",
+      "y": 570,
+      "label": "record contacto end, not awaited",
+      "variant": "dashed"
+    },
+    {
+      "id": "m12",
+      "from": "capture-form",
+      "to": "glass-select",
+      "y": 610,
+      "label": "pick option of the active question",
+      "variant": "default"
+    },
+    {
+      "id": "m13",
+      "from": "glass-select",
+      "to": "capture-form",
+      "y": 650,
+      "label": "chosen code",
+      "variant": "return"
+    },
+    {
+      "id": "m14",
+      "from": "capture-app",
+      "to": "voice-session",
+      "y": 690,
+      "label": "start(g) after mic pressed",
+      "variant": "default"
+    },
+    {
+      "id": "m15",
+      "from": "voice-session",
+      "to": "audio-io",
+      "y": 730,
+      "label": "open microphone with permission",
+      "variant": "default"
+    },
+    {
+      "id": "m16",
+      "from": "audio-io",
+      "to": "voice-session",
+      "y": 770,
+      "label": "open, 16 kHz chunks",
+      "variant": "return"
+    },
+    {
+      "id": "m17",
+      "from": "voice-session",
+      "to": "live-channel",
+      "y": 810,
+      "label": "connect once with the credential",
+      "variant": "default"
+    },
+    {
+      "id": "m18",
+      "from": "live-channel",
+      "to": "voice-session",
+      "y": 850,
+      "label": "setup-complete",
+      "variant": "return"
+    },
+    {
+      "id": "m19",
+      "from": "voice-session",
+      "to": "live-channel",
+      "y": 890,
+      "label": "send captured context",
+      "variant": "default"
+    },
+    {
+      "id": "m20",
+      "from": "voice-session",
+      "to": "capture-app",
+      "y": 930,
+      "label": "voice-ready(g)",
+      "variant": "return"
+    },
+    {
+      "id": "m21",
+      "from": "capture-app",
+      "to": "voice-control",
+      "y": 970,
+      "label": "render ESCUCHANDO VOZ ACTIVA",
+      "variant": "default"
+    },
+    {
+      "id": "m22",
+      "from": "live-channel",
+      "to": "voice-session",
+      "y": 1010,
+      "label": "tool-call llenar_campo(id, campo, valor)",
+      "variant": "return"
+    },
+    {
+      "id": "m23",
+      "from": "voice-session",
+      "to": "voice-proposal-resolver",
+      "y": 1050,
+      "label": "resolve the call",
+      "variant": "default"
+    },
+    {
+      "id": "m24",
+      "from": "voice-proposal-resolver",
+      "to": "field-validator",
+      "y": 1090,
+      "label": "validate valor",
+      "variant": "default"
+    },
+    {
+      "id": "m25",
+      "from": "field-validator",
+      "to": "voice-proposal-resolver",
+      "y": 1130,
+      "label": "valid, normalized",
+      "variant": "return"
+    },
+    {
+      "id": "m26",
+      "from": "voice-proposal-resolver",
+      "to": "voice-session",
+      "y": 1170,
+      "label": "apply, confirm or error",
+      "variant": "return"
+    },
+    {
+      "id": "m27",
+      "from": "voice-session",
+      "to": "capture-app",
+      "y": 1210,
+      "label": "voice-value-applied(g)",
+      "variant": "return"
+    },
+    {
+      "id": "m28",
+      "from": "capture-app",
+      "to": "journey-reducer",
+      "y": 1250,
+      "label": "dispatch voice-value-applied",
+      "variant": "default"
+    },
+    {
+      "id": "m29",
+      "from": "journey-reducer",
+      "to": "capture-app",
+      "y": 1290,
+      "label": "next state, rendered",
+      "variant": "return"
+    },
+    {
+      "id": "m30",
+      "from": "voice-session",
+      "to": "live-channel",
+      "y": 1330,
+      "label": "toolResponse(id, ok)",
+      "variant": "default"
+    },
+    {
+      "id": "m31",
+      "from": "live-channel",
+      "to": "voice-session",
+      "y": 1370,
+      "label": "assistant audio",
+      "variant": "return"
+    },
+    {
+      "id": "m32",
+      "from": "voice-session",
+      "to": "audio-io",
+      "y": 1410,
+      "label": "play 24 kHz audio",
+      "variant": "default"
+    },
+    {
+      "id": "m33",
+      "from": "capture-app",
+      "to": "correction-form",
+      "y": 1450,
+      "label": "render the nine fields",
+      "variant": "default"
+    },
+    {
+      "id": "m34",
+      "from": "correction-form",
+      "to": "glass-select",
+      "y": 1490,
+      "label": "pick option",
+      "variant": "default"
+    },
+    {
+      "id": "m35",
+      "from": "glass-select",
+      "to": "correction-form",
+      "y": 1530,
+      "label": "chosen code",
+      "variant": "return"
+    },
+    {
+      "id": "m36",
+      "from": "correction-form",
+      "to": "capture-app",
+      "y": 1570,
+      "label": "review requested",
+      "variant": "return"
+    },
+    {
+      "id": "m37",
+      "from": "capture-app",
+      "to": "voice-session",
+      "y": 1610,
+      "label": "close(review)",
+      "variant": "default"
+    },
+    {
+      "id": "m38",
+      "from": "voice-session",
+      "to": "audio-io",
+      "y": 1650,
+      "label": "stop tracks and playback",
+      "variant": "default"
+    },
+    {
+      "id": "m39",
+      "from": "voice-session",
+      "to": "live-channel",
+      "y": 1690,
+      "label": "close the socket",
+      "variant": "default"
+    },
+    {
+      "id": "m40",
+      "from": "voice-session",
+      "to": "capture-app",
+      "y": 1730,
+      "label": "voice-closed(g, review)",
+      "variant": "return"
+    },
+    {
+      "id": "m41",
+      "from": "capture-app",
+      "to": "brief-review",
+      "y": 1770,
+      "label": "render TU BRIEF",
+      "variant": "default"
+    },
+    {
+      "id": "m42",
+      "from": "brief-review",
+      "to": "capture-app",
+      "y": 1810,
+      "label": "ENVIAR SOLICITUD",
+      "variant": "return"
+    },
+    {
+      "id": "m43",
+      "from": "capture-app",
+      "to": "lead-client",
+      "y": 1850,
+      "label": "send brief, attempt n",
+      "variant": "default"
+    },
+    {
+      "id": "m44",
+      "from": "lead-client",
+      "to": "capture-app",
+      "y": 1890,
+      "label": "accepted (202) within 10 s",
+      "variant": "return"
+    },
+    {
+      "id": "m45",
+      "from": "capture-app",
+      "to": "flow-telemetry",
+      "y": 1930,
+      "label": "record envio end, not awaited",
+      "variant": "dashed"
+    }
+  ]
+}

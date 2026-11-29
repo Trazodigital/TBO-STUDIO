@@ -39,13 +39,13 @@ del { background: #fde0e0; color: #a40000; }
 <body>
 <h1>Decisions</h1>
 <p class="lead">Every decision about what the product does: the ones waiting for you, the ones you answered, and the ones the agent made alone because no critical requirement depends on them. Rendered by the framework's render_decisions_tool from the decision records; never edited by hand.</p>
-<p class="summary"><b>0 wait for you.</b> 4 answered by you, none asked again. 0 decided by the agent; you can change any of them.</p>
+<p class="summary"><b>0 wait for you.</b> 14 answered by you, none asked again. 0 decided by the agent; you can change any of them.</p>
 <section>
 <h2>Waiting for you (0)</h2>
 <p>Nothing.</p>
 </section>
 <section>
-<h2>Answered by you (4)</h2>
+<h2>Answered by you (14)</h2>
 <div class="card answered" id="ADR-0004">
 <div class="line"><span class="label">Question</span><span>How should the product limit scripted abuse of the anonymous token and lead functions on free plans?</span></div>
 <div class="line"><span class="label">Why you</span><span class="why">It sets what protects the Gemini key quota and the server validation, both high-criticality requirements, and it accepts a residual risk only the owner can accept.</span></div>
@@ -77,6 +77,86 @@ del { background: #fde0e0; color: #a40000; }
 <div class="line"><span class="label">Select</span><span><ol><li>In lead-submitter, declared in validated-delivery</li><li>In the Apps Script receiver, writing values as plain text</li></ol></span></div>
 <div class="line"><span class="label">Answer</span><span class="answer">1. In lead-submitter, declared in validated-delivery, on 2026-11-20</span></div>
 <div class="meta">REQ-0057 medium · REQ-0163 critical · REQ-0164 critical · ADR-0007</div>
+</div>
+<div class="card answered" id="ADR-0008">
+<div class="line"><span class="label">Question</span><span>How long may token-issuer wait for Gemini to create the ephemeral token before it answers an error?</span></div>
+<div class="line"><span class="label">Why you</span><span class="why">It numbers the bounded wait of a high-criticality issuance path (threat token-source D), which the architecture left open.</span></div>
+<div class="line"><span class="label">Options</span><span>5000 ms: Far above a normal token request, so few false timeouts.; Leaves room in a 10 s maxDuration for the bounded Loki push.; but A visitor may wait up to 5 s before voice fails back to capture.. Or 3000 ms: Faster failure for the visitor.; but More false timeouts on a cold or busy provider, each costing a manual retry.. Or 10000 ms: Almost no false timeouts.; but The visitor waits long for a failure, and maxDuration must grow to fit the Loki push..</span></div>
+<div class="line"><span class="label">Select</span><span><ol><li>5000 ms</li><li>3000 ms</li><li>10000 ms</li></ol></span></div>
+<div class="line"><span class="label">Answer</span><span class="answer">1. 5000 ms, on 2026-11-22</span></div>
+<div class="meta">REQ-0150 critical · REQ-0193 critical · ADR-0008</div>
+</div>
+<div class="card answered" id="ADR-0009">
+<div class="line"><span class="label">Question</span><span>Where do the credential&#x27;s session start window and expiry come from, and what happens when they are missing?</span></div>
+<div class="line"><span class="label">Why you</span><span class="why">A high-criticality requirement forbids presuming unverified expirations, such as the provider&#x27;s one-minute default.</span></div>
+<div class="line"><span class="label">Options</span><span>required settings, no default, unconfigured if invalid: Nothing is presumed; the operator states both values.; A start window above the expiry is caught at cold start.; but A deployment without them has no voice until they are set.. Or settings with a built-in default: Voice works on a deployment with no settings.; but The default is itself a presumed window, which the requirement forbids.. Or omit both and use the provider&#x27;s defaults: No settings at all.; but Imposes the provider&#x27;s one-minute start window, exactly what the requirement rules out..</span></div>
+<div class="line"><span class="label">Select</span><span><ol><li>required settings, no default, unconfigured if invalid</li><li>settings with a built-in default</li><li>omit both and use the provider&#x27;s defaults</li></ol></span></div>
+<div class="line"><span class="label">Answer</span><span class="answer">1. required settings, no default, unconfigured if invalid, on 2026-11-22</span></div>
+<div class="meta">REQ-0086 critical · ADR-0009</div>
+</div>
+<div class="card answered" id="ADR-0010">
+<div class="line"><span class="label">Question</span><span>What does token-issuer answer the browser when Gemini refuses the token request with 429?</span></div>
+<div class="line"><span class="label">Why you</span><span class="why">A high-criticality requirement says a 429 must not be blamed on a particular cause such as three sessions.</span></div>
+<div class="line"><span class="label">Options</span><span>503 provider_busy: Names no cause, as the requirement asks.; Keeps 429 for the product&#x27;s own rate limit, so the two are told apart.; but The browser cannot tell a provider limit from another temporary outage.. Or forward 429: Preserves the provider&#x27;s status.; but Mixes the provider&#x27;s limit with the WAF&#x27;s own 429 to the visitor.. Or 502 provider_error like any failure: One error code fewer.; but Loses that the failure is temporary, which telemetry can use..</span></div>
+<div class="line"><span class="label">Select</span><span><ol><li>503 provider_busy</li><li>forward 429</li><li>502 provider_error like any failure</li></ol></span></div>
+<div class="line"><span class="label">Answer</span><span class="answer">1. 503 provider_busy, on 2026-11-22</span></div>
+<div class="meta">REQ-0086 critical · ADR-0010</div>
+</div>
+<div class="card answered" id="ADR-0011">
+<div class="line"><span class="label">Question</span><span>How long may token-issuer&#x27;s push of its events to Loki run after the response is sent?</span></div>
+<div class="line"><span class="label">Why you</span><span class="why">Two high-criticality requirements say that logging never blocks or changes the authorization answer.</span></div>
+<div class="line"><span class="label">Options</span><span>min(2000 ms, getDeadline()): Bounded even when Loki hangs, and never past the function deadline.; Enough for one HTTPS push to Grafana Cloud.; but A Loki slower than 2 s loses the request&#x27;s events.. Or getDeadline() only: Gives Loki all remaining time.; but A hanging Loki keeps every instance busy to the deadline.. Or no push, standard output only: Nothing to bound.; but Events never reach Loki, which the requirement asks for..</span></div>
+<div class="line"><span class="label">Select</span><span><ol><li>min(2000 ms, getDeadline())</li><li>getDeadline() only</li><li>no push, standard output only</li></ol></span></div>
+<div class="line"><span class="label">Answer</span><span class="answer">1. min(2000 ms, getDeadline()), on 2026-11-22</span></div>
+<div class="meta">REQ-0087 critical · REQ-0198 critical · ADR-0011</div>
+</div>
+<div class="card answered" id="ADR-0012">
+<div class="line"><span class="label">Question</span><span>How large may the body of a brief sent to /api/lead be before lead-submitter refuses it?</span></div>
+<div class="line"><span class="label">Why you</span><span class="why">It decides which payloads count as invalid and never reach the webhook, which two high-criticality validation requirements govern.</span></div>
+<div class="line"><span class="label">Options</span><span>32768 bytes: Keeps every value under the 50000-character cell limit, so an accepted brief always fits the sheet.; Room for a message of several pages of text.; but A visitor who pastes more than about 32 KB gets a 413, while the form sets no maxLength to warn them.. Or 8192 bytes: Less work and memory for scripted spam.; but A long but honest message is refused more often.. Or The platform&#x27;s 4.5 MB: No limit of the product&#x27;s own to choose or explain.; but A message over 50000 characters reaches the sheet and fails there, a retry loop that never succeeds.; More work per spam request..</span></div>
+<div class="line"><span class="label">Select</span><span><ol><li>32768 bytes</li><li>8192 bytes</li><li>The platform&#x27;s 4.5 MB</li></ol></span></div>
+<div class="line"><span class="label">Answer</span><span class="answer">1. 32768 bytes, on 2026-11-29</span></div>
+<div class="meta">REQ-0069 critical · REQ-0200 critical · ADR-0012</div>
+</div>
+<div class="card answered" id="ADR-0013">
+<div class="line"><span class="label">Question</span><span>Should lead-submitter send a secret in each delivery so the Apps Script receiver only writes rows that came through the server&#x27;s validation?</span></div>
+<div class="line"><span class="label">Why you</span><span class="why">It decides whether the server validation and formula neutralization, both of high criticality, can be skipped by anyone who learns the webhook URL.</span></div>
+<div class="line"><span class="label">Options</span><span>Required shared secret in the body: A leaked URL alone cannot write rows that skip validation and neutralization.; Rotating the secret does not need a new Apps Script deployment.; but One more required setting, and the receiver script must check it.; Both values live in the same server environment, so a leak of that environment exposes both.. Or The URL alone: Nothing more to configure or to check in the receiver.; but Whoever sees the URL can write unvalidated rows, formulas included, straight into the sheet..</span></div>
+<div class="line"><span class="label">Select</span><span><ol><li>Required shared secret in the body</li><li>The URL alone</li></ol></span></div>
+<div class="line"><span class="label">Answer</span><span class="answer">1. Required shared secret in the body, on 2026-11-29</span></div>
+<div class="meta">REQ-0163 critical · REQ-0200 critical · ADR-0013</div>
+</div>
+<div class="card answered" id="ADR-0014">
+<div class="line"><span class="label">Question</span><span>How long may lead-submitter&#x27;s push of its events to Loki run after the response is sent?</span></div>
+<div class="line"><span class="label">Why you</span><span class="why">A high-criticality requirement says a failing or hanging log receiver never changes or delays the commercial answer.</span></div>
+<div class="line"><span class="label">Options</span><span>min(2000 ms, getDeadline()): Bounded even when Loki hangs, and never past the function deadline.; The same rule as token-issuer, one sink behaviour to test and operate.; but A Loki slower than 2 s loses the submission&#x27;s events.. Or getDeadline() only: Gives Loki all remaining time.; but A hanging Loki keeps every instance busy to the deadline..</span></div>
+<div class="line"><span class="label">Select</span><span><ol><li>min(2000 ms, getDeadline())</li><li>getDeadline() only</li></ol></span></div>
+<div class="line"><span class="label">Answer</span><span class="answer">1. min(2000 ms, getDeadline()), on 2026-11-29</span></div>
+<div class="meta">REQ-0078 critical · ADR-0014</div>
+</div>
+<div class="card answered" id="ADR-0015">
+<div class="line"><span class="label">Question</span><span>How long may the frontend wait, once the microphone is allowed, for the credential, the Gemini connection and its setup before it gives up and returns the visitor to the form?</span></div>
+<div class="line"><span class="label">Why you</span><span class="why">Without a bound a hung start never fails, so the release of resources and the return to manual capture that two high-criticality requirements demand would never happen.</span></div>
+<div class="line"><span class="label">Options</span><span>15000 ms: Covers the 5000 ms credential bound with room for a cold function, the handshake and the setup on a slow network.; A hung start gives the form back within 15 s.; but A start slower than 15 s, which would have worked, fails and the visitor must press the mic again.. Or 10000 ms: A hung start gives the form back sooner.; but Leaves about 5 s after the credential bound for the cold start, handshake and setup, so honest starts on slow networks fail more often.. Or 30000 ms: Almost no honest start fails for time.; but A visitor may wait half a minute in front of a spinning orb before learning voice failed..</span></div>
+<div class="line"><span class="label">Select</span><span><ol><li>15000 ms</li><li>10000 ms</li><li>30000 ms</li></ol></span></div>
+<div class="line"><span class="label">Answer</span><span class="answer">1. 15000 ms, on 2026-11-29</span></div>
+<div class="meta">REQ-0091 critical · REQ-0112 critical · ADR-0015</div>
+</div>
+<div class="card answered" id="ADR-0016">
+<div class="line"><span class="label">Question</span><span>Should the form limit how much the visitor can type in each text field, so that a valid brief never exceeds the 32768-byte body limit of /api/lead?</span></div>
+<div class="line"><span class="label">Why you</span><span class="why">Without limits a long message is refused with a 413 the visitor cannot fix by correcting a field, and a voice value of any length would be accepted; both high-criticality requirements depend on what counts as a valid value.</span></div>
+<div class="line"><span class="label">Options</span><span>Limits on every text field: The largest possible brief is under 27,500 bytes, so a valid brief never gets a 413.; A voice value longer than its field is refused like any invalid value.; Four thousand characters still hold a message of more than a page.; but A visitor cannot type past the limit and must shorten the text.. Or A limit on the message only, 4000: Fewer limits to explain.; but A pasted or dictated name, phone or company of any length can still push the body past 32768 bytes.. Or No limits: The visitor is never stopped while typing.; but A long message gets a 413 that no correction of the visible fields explains.; A voice value of any length is accepted..</span></div>
+<div class="line"><span class="label">Select</span><span><ol><li>Limits on every text field</li><li>A limit on the message only, 4000</li><li>No limits</li></ol></span></div>
+<div class="line"><span class="label">Answer</span><span class="answer">1. Limits on every text field, on 2026-11-29</span></div>
+<div class="meta">REQ-0070 critical · REQ-0099 critical · ADR-0016</div>
+</div>
+<div class="card answered" id="ADR-0017">
+<div class="line"><span class="label">Question</span><span>Besides the event name, its requirement, correlation id and outcome, should the Faro events carry the metadata the SDK adds by default — page address, browser, session and user?</span></div>
+<div class="line"><span class="label">Why you</span><span class="why">Three high-criticality security requirements forbid personal data in any event, and the SDK&#x27;s metadata is the one part of each event the product does not write itself.</span></div>
+<div class="line"><span class="label">Options</span><span>Only the allowlisted attributes and the app name: Nothing reaches the collector that the product did not write, so the zero-leak check covers every byte sent.; No session identifier links a visitor&#x27;s events across visits.; but Events cannot be filtered by browser or page when diagnosing a failure.. Or The allowlisted events with the SDK&#x27;s default metadata: Browser and page help to diagnose a failure that happens on one kind of device.; but The page URL can carry query parameters the product does not control, and the session id links a visitor&#x27;s events; both are outside the canary check..</span></div>
+<div class="line"><span class="label">Select</span><span><ol><li>Only the allowlisted attributes and the app name</li><li>The allowlisted events with the SDK&#x27;s default metadata</li></ol></span></div>
+<div class="line"><span class="label">Answer</span><span class="answer">1. Only the allowlisted attributes and the app name, on 2026-11-29</span></div>
+<div class="meta">REQ-0179 critical · REQ-0182 critical · REQ-0189 critical · ADR-0017</div>
 </div>
 </section>
 <section>

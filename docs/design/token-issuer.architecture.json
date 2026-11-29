@@ -1,0 +1,152 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "token-issuer — units and calls",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1180,
+      600
+    ]
+  },
+  "components": [
+    {
+      "id": "voice-token-handler",
+      "type": "backend",
+      "label": "voice-token-handler",
+      "sublabel": "POST /api/voice-token",
+      "size": [
+        170,
+        75
+      ],
+      "row": 1,
+      "col": 1
+    },
+    {
+      "id": "token-request-guard",
+      "type": "security",
+      "label": "token-request-guard",
+      "sublabel": "POST, empty body",
+      "size": [
+        170,
+        75
+      ],
+      "row": 1,
+      "col": 0
+    },
+    {
+      "id": "issuer-config",
+      "type": "backend",
+      "label": "issuer-config",
+      "sublabel": "ready / unconfigured",
+      "size": [
+        170,
+        75
+      ],
+      "row": 0,
+      "col": 1
+    },
+    {
+      "id": "gemini-token-source",
+      "type": "backend",
+      "label": "gemini-token-source",
+      "sublabel": "authTokens.create, 5 s",
+      "size": [
+        170,
+        75
+      ],
+      "row": 1,
+      "col": 2
+    },
+    {
+      "id": "voice-session-constraints",
+      "type": "security",
+      "label": "voice-session-constraints",
+      "sublabel": "liveConnectConstraints",
+      "size": [
+        170,
+        75
+      ],
+      "row": 1,
+      "col": 3
+    },
+    {
+      "id": "token-response",
+      "type": "backend",
+      "label": "token-response",
+      "sublabel": "status, body, headers",
+      "size": [
+        170,
+        75
+      ],
+      "row": 2,
+      "col": 1
+    },
+    {
+      "id": "token-log-sink",
+      "type": "backend",
+      "label": "token-log-sink",
+      "sublabel": "waitUntil, ≤ 2 s",
+      "size": [
+        170,
+        75
+      ],
+      "row": 2,
+      "col": 2
+    }
+  ],
+  "connections": [
+    {
+      "id": "check-request",
+      "from": "voice-token-handler",
+      "to": "token-request-guard",
+      "label": "check method and body"
+    },
+    {
+      "id": "read-config",
+      "from": "voice-token-handler",
+      "to": "issuer-config",
+      "label": "read mode and windows"
+    },
+    {
+      "id": "issue-token",
+      "from": "voice-token-handler",
+      "to": "gemini-token-source",
+      "label": "issue credential"
+    },
+    {
+      "id": "build-constraints",
+      "from": "gemini-token-source",
+      "to": "voice-session-constraints",
+      "label": "lock session"
+    },
+    {
+      "id": "build-response",
+      "from": "voice-token-handler",
+      "to": "token-response",
+      "label": "map outcome",
+      "labelAt": [
+        405,
+        354
+      ]
+    },
+    {
+      "id": "record-event",
+      "from": "voice-token-handler",
+      "to": "token-log-sink",
+      "label": "record events"
+    }
+  ],
+  "layout": {
+    "mode": "grid",
+    "origin": [
+      40,
+      90
+    ],
+    "cols": 4,
+    "gapX": 110,
+    "gapY": 100,
+    "cellW": 170,
+    "cellH": 75
+  }
+}

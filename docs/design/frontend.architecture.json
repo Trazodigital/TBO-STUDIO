@@ -1,0 +1,334 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "frontend — units and calls",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1260,
+      800
+    ]
+  },
+  "layout": {
+    "mode": "grid",
+    "origin": [
+      40,
+      90
+    ],
+    "cols": 5,
+    "gapX": 70,
+    "gapY": 110,
+    "cellW": 180,
+    "cellH": 75
+  },
+  "components": [
+    {
+      "id": "capture-form",
+      "type": "frontend",
+      "label": "capture-form",
+      "sublabel": "progressive capture",
+      "size": [
+        180,
+        75
+      ],
+      "row": 0,
+      "col": 0
+    },
+    {
+      "id": "glass-select",
+      "type": "frontend",
+      "label": "glass-select",
+      "sublabel": "combobox, listbox",
+      "size": [
+        180,
+        75
+      ],
+      "row": 0,
+      "col": 1
+    },
+    {
+      "id": "correction-form",
+      "type": "frontend",
+      "label": "correction-form",
+      "sublabel": "nine fields at once",
+      "size": [
+        180,
+        75
+      ],
+      "row": 0,
+      "col": 2
+    },
+    {
+      "id": "brief-review",
+      "type": "frontend",
+      "label": "brief-review",
+      "sublabel": "TU BRIEF, result",
+      "size": [
+        180,
+        75
+      ],
+      "row": 0,
+      "col": 3
+    },
+    {
+      "id": "voice-control",
+      "type": "frontend",
+      "label": "voice-control",
+      "sublabel": "mic, orb, confirm",
+      "size": [
+        180,
+        75
+      ],
+      "row": 0,
+      "col": 4
+    },
+    {
+      "id": "field-catalog",
+      "type": "backend",
+      "label": "field-catalog",
+      "sublabel": "nine fields, codes",
+      "size": [
+        180,
+        75
+      ],
+      "row": 1,
+      "col": 0
+    },
+    {
+      "id": "capture-app",
+      "type": "frontend",
+      "label": "capture-app",
+      "sublabel": "store, screens",
+      "size": [
+        180,
+        75
+      ],
+      "row": 1,
+      "col": 2
+    },
+    {
+      "id": "flow-telemetry",
+      "type": "backend",
+      "label": "flow-telemetry",
+      "sublabel": "27 tbo events, Faro",
+      "size": [
+        180,
+        75
+      ],
+      "row": 1,
+      "col": 3
+    },
+    {
+      "id": "field-validator",
+      "type": "security",
+      "label": "field-validator",
+      "sublabel": "trim, rules",
+      "size": [
+        180,
+        75
+      ],
+      "row": 2,
+      "col": 0
+    },
+    {
+      "id": "journey-reducer",
+      "type": "backend",
+      "label": "journey-reducer",
+      "sublabel": "modes and rules",
+      "size": [
+        180,
+        75
+      ],
+      "row": 2,
+      "col": 1
+    },
+    {
+      "id": "voice-session",
+      "type": "backend",
+      "label": "voice-session",
+      "sublabel": "start ≤ 15 s, close",
+      "size": [
+        180,
+        75
+      ],
+      "row": 2,
+      "col": 2
+    },
+    {
+      "id": "lead-client",
+      "type": "backend",
+      "label": "lead-client",
+      "sublabel": "POST, ≤ 10 s",
+      "size": [
+        180,
+        75
+      ],
+      "row": 2,
+      "col": 3
+    },
+    {
+      "id": "voice-proposal-resolver",
+      "type": "security",
+      "label": "voice-proposal-resolver",
+      "sublabel": "apply, confirm, error",
+      "size": [
+        180,
+        75
+      ],
+      "row": 3,
+      "col": 1
+    },
+    {
+      "id": "audio-io",
+      "type": "backend",
+      "label": "audio-io",
+      "sublabel": "mic 16 kHz, play 24 kHz",
+      "size": [
+        180,
+        75
+      ],
+      "row": 3,
+      "col": 2
+    },
+    {
+      "id": "live-channel",
+      "type": "backend",
+      "label": "live-channel",
+      "sublabel": "Gemini Live WSS",
+      "size": [
+        180,
+        75
+      ],
+      "row": 3,
+      "col": 3
+    }
+  ],
+  "connections": [
+    {
+      "id": "render-capture",
+      "from": "capture-app",
+      "to": "capture-form",
+      "label": "render capture"
+    },
+    {
+      "id": "render-correction",
+      "from": "capture-app",
+      "to": "correction-form",
+      "label": "render correction",
+      "labelAt": [
+        580,
+        240
+      ]
+    },
+    {
+      "id": "render-brief",
+      "from": "capture-app",
+      "to": "brief-review",
+      "label": "render brief"
+    },
+    {
+      "id": "render-voice",
+      "from": "capture-app",
+      "to": "voice-control",
+      "label": "render voice",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "dispatch-event",
+      "from": "capture-app",
+      "to": "journey-reducer",
+      "label": "dispatch"
+    },
+    {
+      "id": "read-fields",
+      "from": "capture-app",
+      "to": "field-catalog",
+      "label": "fields",
+      "labelAt": [
+        300,
+        340
+      ]
+    },
+    {
+      "id": "run-voice",
+      "from": "capture-app",
+      "to": "voice-session",
+      "label": "start, close",
+      "labelAt": [
+        565,
+        430
+      ]
+    },
+    {
+      "id": "send-brief",
+      "from": "capture-app",
+      "to": "lead-client",
+      "label": "send brief",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "record-flow",
+      "from": "capture-app",
+      "to": "flow-telemetry",
+      "label": "record flow",
+      "labelAt": [
+        800,
+        364
+      ]
+    },
+    {
+      "id": "pick-option",
+      "from": "capture-form",
+      "to": "glass-select",
+      "label": "pick option"
+    },
+    {
+      "id": "correct-option",
+      "from": "correction-form",
+      "to": "glass-select",
+      "label": "pick option"
+    },
+    {
+      "id": "validate-value",
+      "from": "journey-reducer",
+      "to": "field-validator",
+      "label": "validate"
+    },
+    {
+      "id": "field-rules",
+      "from": "field-validator",
+      "to": "field-catalog",
+      "label": "rules"
+    },
+    {
+      "id": "check-proposal",
+      "from": "voice-proposal-resolver",
+      "to": "field-validator",
+      "label": "validate"
+    },
+    {
+      "id": "use-audio",
+      "from": "voice-session",
+      "to": "audio-io",
+      "label": "mic, playback",
+      "labelAt": [
+        570,
+        618
+      ]
+    },
+    {
+      "id": "open-channel",
+      "from": "voice-session",
+      "to": "live-channel",
+      "label": "connect, send"
+    },
+    {
+      "id": "resolve-proposal",
+      "from": "voice-session",
+      "to": "voice-proposal-resolver",
+      "label": "resolve call"
+    }
+  ]
+}

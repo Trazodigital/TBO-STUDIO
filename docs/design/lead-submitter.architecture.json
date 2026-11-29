@@ -1,0 +1,192 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "lead-submitter — units and calls",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1240,
+      640
+    ]
+  },
+  "components": [
+    {
+      "id": "lead-handler",
+      "type": "backend",
+      "label": "lead-handler",
+      "sublabel": "POST /api/lead",
+      "size": [
+        190,
+        75
+      ],
+      "row": 1,
+      "col": 1
+    },
+    {
+      "id": "lead-request-guard",
+      "type": "security",
+      "label": "lead-request-guard",
+      "sublabel": "JSON POST, ≤ 32 KiB",
+      "size": [
+        190,
+        75
+      ],
+      "row": 1,
+      "col": 0
+    },
+    {
+      "id": "lead-brief-schema",
+      "type": "security",
+      "label": "lead-brief-schema",
+      "sublabel": "nine fields, strict",
+      "size": [
+        190,
+        75
+      ],
+      "row": 0,
+      "col": 0
+    },
+    {
+      "id": "submitter-config",
+      "type": "backend",
+      "label": "submitter-config",
+      "sublabel": "ready / unconfigured",
+      "size": [
+        190,
+        75
+      ],
+      "row": 0,
+      "col": 1
+    },
+    {
+      "id": "lead-webhook-client",
+      "type": "backend",
+      "label": "lead-webhook-client",
+      "sublabel": "one call, ≤ 8 s",
+      "size": [
+        190,
+        75
+      ],
+      "row": 1,
+      "col": 2
+    },
+    {
+      "id": "cell-text-neutralizer",
+      "type": "security",
+      "label": "cell-text-neutralizer",
+      "sublabel": "leading apostrophe",
+      "size": [
+        190,
+        75
+      ],
+      "row": 0,
+      "col": 2
+    },
+    {
+      "id": "receipt-classifier",
+      "type": "backend",
+      "label": "receipt-classifier",
+      "sublabel": "received / failed",
+      "size": [
+        190,
+        75
+      ],
+      "row": 1,
+      "col": 3
+    },
+    {
+      "id": "lead-response",
+      "type": "backend",
+      "label": "lead-response",
+      "sublabel": "status, body, headers",
+      "size": [
+        190,
+        75
+      ],
+      "row": 2,
+      "col": 1
+    },
+    {
+      "id": "lead-log-sink",
+      "type": "backend",
+      "label": "lead-log-sink",
+      "sublabel": "waitUntil, ≤ 2 s",
+      "size": [
+        190,
+        75
+      ],
+      "row": 2,
+      "col": 2
+    }
+  ],
+  "connections": [
+    {
+      "id": "check-request",
+      "from": "lead-handler",
+      "to": "lead-request-guard",
+      "label": "check request",
+      "labelAt": [
+        290,
+        364
+      ]
+    },
+    {
+      "id": "validate-brief",
+      "from": "lead-handler",
+      "to": "lead-brief-schema",
+      "label": "validate brief"
+    },
+    {
+      "id": "read-config",
+      "from": "lead-handler",
+      "to": "submitter-config",
+      "label": "read mode and webhook"
+    },
+    {
+      "id": "deliver-lead",
+      "from": "lead-handler",
+      "to": "lead-webhook-client",
+      "label": "deliver once"
+    },
+    {
+      "id": "neutralize-cells",
+      "from": "lead-webhook-client",
+      "to": "cell-text-neutralizer",
+      "label": "neutralize values"
+    },
+    {
+      "id": "classify-answer",
+      "from": "lead-webhook-client",
+      "to": "receipt-classifier",
+      "label": "classify answer"
+    },
+    {
+      "id": "build-response",
+      "from": "lead-handler",
+      "to": "lead-response",
+      "label": "map outcome",
+      "labelAt": [
+        445,
+        364
+      ]
+    },
+    {
+      "id": "record-event",
+      "from": "lead-handler",
+      "to": "lead-log-sink",
+      "label": "record events"
+    }
+  ],
+  "layout": {
+    "mode": "grid",
+    "origin": [
+      40,
+      90
+    ],
+    "cols": 4,
+    "gapX": 120,
+    "gapY": 110,
+    "cellW": 190,
+    "cellH": 75
+  }
+}
