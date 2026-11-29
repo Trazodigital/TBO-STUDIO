@@ -101,3 +101,68 @@ Tests in `src/token-issuer/`.
   doubles.
 - **Measurements.** No requirement the component meets is measured by the
   *unit* suite (REQ-0087 integration, REQ-0181 security): no measurement test.
+
+### lead-submitter
+
+Tests and stubs in `src/lead-submitter/`, one module per unit named after it.
+
+- **Signatures.** Taken from the units' inputs and outputs:
+  `guardLeadRequest({method, contentType, declaredBodyLength, body})` →
+  `{verdict, bodyBytesAccepted}`; `checkLeadBrief(json)` →
+  `{result, invalidFieldCount}`; `readSubmitterConfig(env)` → a frozen
+  `{mode: 'ready', webhookUrl, webhookSecret, loki}` or `{mode: 'unconfigured',
+  reason, loki}`, the reason naming the setting, never its value (as
+  token-issuer's); `neutralizeCellText(value)`; `classifyReceipt({status,
+  contentType, body})` → `{verdict, answerBytesRead}`;
+  `createLeadWebhookClient({fetch, abortAfter, now}).deliver(brief, webhookUrl,
+  webhookSecret)` → `{outcome, upstreamWaitMs, redirectsFollowed}`;
+  `buildLeadResponse(outcome, correlationId)` → `{response, status}`;
+  `createLeadLogSink({loki, destination, fetch, now, timeLeftMs, abortAfter})`
+  with `record({event, correlationId, outcome, status, upstreamStatus,
+  elapsedMs})` and `push()` → `{pushWaitMs}`; the composition root
+  `src/api/lead.ts` default-exports `{fetch(request)}`.
+- **Seams.** The handler is `handleLeadRequest(request, deps)` in
+  `src/lead-submitter/lead-handler.ts`, with deps `{config, webhookClient,
+  logSink, waitUntil, newCorrelationId, now}`. Doubles replace only what leaves
+  the component: the webhook client port (*fake lead webhook*), the log sink
+  (*in-memory log sink*), `waitUntil`, the correlation id generator and the
+  clock; inside the webhook client, the `fetch`, the 8000 ms abort signal and
+  the clock; inside the sink, Loki's `fetch`, standard output, the clock, the
+  time left and the abort timer. `lead-request-guard`, `lead-brief-schema` and
+  `lead-response` run for real in the handler tests; `cell-text-neutralizer`
+  and `receipt-classifier` run for real in the webhook client tests.
+- **Guard.** A `Content-Length` that is not a number reaches the guard as
+  `NaN`; a negative declared length is treated the same, `body_too_large`
+  without reading the body; JSON of any shape is accepted by the guard and
+  judged by the schema.
+- **Schema.** A catalog value must match exactly after trim; the order of
+  `fields` is not asserted; a payload that is not an object is invalid without
+  asserting which names it lists.
+- **Receipt classifier.** The `Content-Type` `text/html` is compared
+  case-insensitively and without parameters; the answer of a non-2xx is not
+  read (0 bytes); a JSON error is a top-level `ok: false` or `error` member
+  (D5); the bytes read stay at most 16384 even when one more byte had to be
+  seen to know the answer is longer.
+- **Webhook client.** Once the 8000 ms signal has fired, the outcome is
+  `timeout` whatever arrives after it; the signal also ends the reading of the
+  answer; the URL handed to `fetch` is compared as a string.
+- **Log sink.** An elapsed time outside 0..12000 ms is written without
+  `elapsed_ms`; a negative time left skips the push and reports
+  `pushWaitMs: 0`; a time left above 12000 ms is still bounded at 2000 ms;
+  `upstream_status` is written on `delivery_failed` only and only when a
+  status was observed (not `null`).
+- **Start-up stop.** Shown in `submitter-config` (mode `unconfigured`) and at
+  the composition root: a required setting missing or invalid at cold start
+  gives 503 `delivery_unavailable` and the webhook is never called; the global
+  `fetch` and `waitUntil` are the only doubles there.
+- **Cold-start cost.** The composition-root tests import the module graph once
+  in a `beforeAll`, outside every test, so the first test does not carry the
+  one-time transform and load of `src/api/lead.ts` and its dependencies against
+  the 0.5 s budget; each test still cold-starts a fresh instance
+  (`vi.resetModules()`).
+- **Field catalog.** D3 imports the catalogs from the frontend's
+  `src/shared/field-catalog.ts`; the schema tests hold the values literally,
+  from the design's table, so they do not depend on that module.
+- **Measurements.** No requirement the component meets is measured by the
+  *unit* suite (REQ-0076, REQ-0178 security; REQ-0078, REQ-0079, REQ-0180
+  integration): no measurement test.
