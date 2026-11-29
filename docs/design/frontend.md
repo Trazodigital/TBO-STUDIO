@@ -69,7 +69,7 @@ The modes are the architecture's:
 | — | page load | `capture`, step `contact`, orb `solving` | REQ-0030, REQ-0131 |
 | `capture` | mic pressed | `voice-starting` (this mode is the start lock) | REQ-0083, REQ-0148 |
 | `voice-starting` | session configured and context sent | `voice-active` | REQ-0089, REQ-0149 |
-| `voice-starting`, `voice-active` | mic off, failure, GoAway, start bound lapsed | `capture`, data kept, conflict cancelled | REQ-0091, REQ-0092, REQ-0102, REQ-0112 |
+| `voice-starting`, `voice-active` | mic off, a start failure, start bound lapsed, a channel error or a close nobody asked for, GoAway | `capture`, data kept, conflict cancelled, recoverable error unless the visitor closed it | REQ-0091, REQ-0092, REQ-0102, REQ-0112, REQ-0151 |
 | `capture`, `voice-starting`, `voice-active` | review requested with valid required fields | `review`, after voice is closed | REQ-0058, REQ-0061, REQ-0207 |
 | `review` | correction requested | `capture`, step `correction`, voice closed | REQ-0060, REQ-0116, REQ-0140 |
 | `review` | "ENVIAR SOLICITUD" | `submitting`, new attempt id | REQ-0064, REQ-0067 |
@@ -415,7 +415,7 @@ SOLICITUD" is disabled while `submitting` (REQ-0067). The result:
 id: voice-control
 derived_from: frontend#voice-control
 name: Voice control
-responsibility: Renders the mic button, the orb and the voice state, the recoverable error of a failed session and the confirmation of a voice proposal that would replace a manual edit.
+responsibility: Renders the mic button, the orb and the voice state, the recoverable error of a session that failed or was ended by Gemini, and the confirmation of a voice proposal that would replace a manual edit.
 inputs:
   - {name: state, type: JourneyState, range: not applicable, unit: not applicable}
 outputs:
@@ -427,8 +427,12 @@ The orb is `listening` and the label "ESCUCHANDO VOZ ACTIVA" only in
 REQ-0109, REQ-0116). The mic button does nothing while `voice-starting`
 (REQ-0083) and is hidden from `review` on. A `provider_busy` failure says
 the voice service is busy, never that a number of sessions is in use
-(REQ-0086). The confirmation names the field and shows both values, with
-accept and keep actions (REQ-0098, REQ-0152).
+(REQ-0086). The recoverable error shows after a close with cause
+`failure` — any start failure or `channel_error` — or `go_away`: it says
+voice stopped, that the data is kept and that the mic can be pressed again;
+a close by `visitor` or `review` shows none (REQ-0112, REQ-0151). The
+confirmation names the field and shows both values, with accept and keep
+actions (REQ-0098, REQ-0152).
 
 ### Voice session
 
@@ -478,11 +482,26 @@ calls: [audio-io, live-channel, voice-proposal-resolver]
 name is ignored (threat *voice-channel* E). `voice-proposal-resolver`
 decides; `apply` is dispatched and rendered (`flushSync`) before `ok` is
 sent, so the field shows the value before Gemini hears it was saved
-(REQ-0097); `confirm` is dispatched and answered when the visitor decides;
-`error` is answered at once. Every answer goes through `live-channel` of
+(REQ-0097); `confirm` is dispatched and answered when the visitor decides:
+*accept* runs the resolver again (REQ-0101) and, if the value still applies,
+dispatches and renders it, then answers `ok`; *keep* leaves the manual value
+and answers `rejected` (REQ-0098, REQ-0152). Both answers carry the pending
+call's id, go on the channel of the same generation and never the value;
+that answer ends the call's `voz_campos` attempt (D13). `error` is answered
+at once. Every answer goes through `live-channel` of
 generation *g* with the call's id, exactly one per call (REQ-0096,
 REQ-0132, REQ-0154). Each call and its resolution is also a voice event,
 so `capture-app` can record it.
+
+**Channel failure.** `live-channel` reporting `error`, or `closed` that
+`voice-session` did not ask for, closes the session with cause `failure`:
+code `channel_error` in `voice-active`, code `connect_failed` in
+`voice-starting` (after the handshake, before `setup-complete`, the start
+fails like a failed handshake). `go-away` closes it with cause `go_away`.
+In every case the close below runs: every resource is released, nothing
+reconnects, and `capture` comes back with the data kept, a pending
+confirmation cancelled without an answer because its channel is gone, and
+the recoverable error of `voice-control` (REQ-0102, REQ-0112, REQ-0151).
 
 **Close**, with a cause — `visitor`, `review`, `failure` (with a code),
 `go_away`: idempotent; aborts the start, stops the microphone and the

@@ -295,20 +295,24 @@ In this order, each a separate case (ADR-0005):
 | Final answer | verdict |
 |---|---|
 | status not 2xx | `failed` |
-| 2xx with an empty body (zero bytes) | `received` — REQ-0074, REQ-0146, REQ-0164: "HTTP 2xx, even without a body" |
 | 2xx with `Content-Type` `text/html` | `failed` — Apps Script's error or permission page |
-| 2xx whose body is a JSON object with `"ok": true` | `received` |
-| 2xx with any other body: a JSON error, other JSON, text, or more than 16384 bytes | `failed` |
+| 2xx whose whole body, read within 16384 bytes, is a JSON error (D5) | `failed` |
+| any other 2xx: empty, a JSON success, other JSON, text, or longer than 16384 bytes | `received` — REQ-0074, REQ-0146, REQ-0164: "HTTP 2xx, even without a body", with no further proof |
+
+Only ADR-0005's two cases turn a 2xx into a failure; every other 2xx is the
+receipt the requirements define, so a receiver that stores the lead and
+answers `OK` is never reported as a failure the visitor would resend.
 
 The status is a code, not a measure, hence *not applicable*.
 
-D5 — assumed: a JSON success is exactly an object with `"ok": true`, and the
-receiver answers `{"ok": false, …}` for every error. ADR-0005 rests on the
-receiver always answering JSON; this fixes the shape, verified by
-configuration review of the Apps Script.
+D5 — assumed: a JSON error is a JSON object whose `ok` is `false` or that
+has an `error` member; the receiver answers that shape for every error, and
+`{"ok": true}` for success (ADR-0005 rests on the receiver always answering
+JSON; the shape is verified by configuration review of the Apps Script).
 
-D6 — assumed: the answer is read up to 16384 bytes; the receiver's JSON is a
-few bytes, and a longer answer is not a receipt.
+D6 — assumed: the answer is read up to 16384 bytes and the rest is
+cancelled; the receiver's JSON is a few bytes, so a longer 2xx that is not
+`text/html` is not one of its errors and counts as received.
 
 ```yaml unit
 id: lead-response
@@ -411,15 +415,15 @@ cold start and validation); set in the Vercel configuration at stage 6.
 | ADR-0005 | A 2xx with `text/html` or a JSON error is a failure | person, accepted (architecture) |
 | ADR-0006 | Upstream webhook wait 8 s including redirects, one call | person, accepted (architecture) |
 | ADR-0007 | Formula neutralization in lead-submitter | person, accepted (architecture) |
-| ADR-0012 | Request body limit 32768 bytes | person, proposed |
-| ADR-0013 | Shared secret in the webhook body, required setting | person, proposed |
-| ADR-0014 | Loki push bounded by min(2000 ms, `getDeadline()`) | person, proposed |
+| ADR-0012 | Request body limit 32768 bytes | person, accepted |
+| ADR-0013 | Shared secret in the webhook body, required setting | person, accepted |
+| ADR-0014 | Loki push bounded by min(2000 ms, `getDeadline()`) | person, accepted |
 | D1 | The guard holds at most one chunk (≤ 65536 bytes) past the limit | assumed |
 | D2 | No per-field length limit beyond the body limit; the frontend's limits (ADR-0016) keep a valid brief under it | assumed |
 | D3 | Field catalog imported from `src/shared/field-catalog.ts` (frontend `field-catalog`) | assumed |
 | D4 | At most 3 redirects, `https:` only, host not pinned | assumed |
-| D5 | A JSON success is `{"ok": true}` | assumed, configuration review |
-| D6 | The webhook answer is read up to 16384 bytes | assumed |
+| D5 | A JSON error is an object with `ok: false` or an `error` member | assumed, configuration review |
+| D6 | The webhook answer is read up to 16384 bytes; a longer 2xx is received | assumed |
 | D7 | `maxDuration` 12 s | assumed |
 | D8 | `correlation_id` is created by the server and returned in `X-Correlation-Id`; the strict schema refuses a client-sent one | assumed |
 | D9 | Validation runs before the configuration is read, so an invalid brief gets 4xx even when `unconfigured` | assumed |
