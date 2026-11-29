@@ -9,3 +9,6 @@
 __pycache__/
 *.pyc
 .env
+
+# Dependencies installed by npm ci.
+node_modules/
