@@ -1,6 +1,8 @@
 # Stack proposal — evidence and unresolved inputs
 
-Status: **proposal with schema-representable version labels; checkpoint 3 approval still required** (2026-11-12). Read the machine-readable
+Status: **approved at checkpoint 3 in #10 and re-approved in #22; re-approval requested in #26** (2026-11-28),
+after framework v5.5.0 retired the FB-7 adapter and both scanner rows run their
+native commands again (#24, see *Framework v5.5.0* below). Read the machine-readable
 [stack](stack.yaml), [decision](../decisions/0001-personal-framework-test-stack.md),
 [version-granularity decision](../decisions/0002-provider-contract-version-granularity.md),
 and [framework feedback](../../FRAMEWORK_FEEDBACK.md). No product code, packages,
