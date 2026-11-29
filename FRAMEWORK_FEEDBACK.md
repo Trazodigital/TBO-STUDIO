@@ -71,6 +71,166 @@ than deleting one, so a missing answer stays visible.
 
 <!-- Newest first. -->
 
+### FB-15 — The JUnit reader cannot map a vitest result to its test file
+
+- **Date:** 2026-11-29
+- **Framework version:** v5.5.0 @ 43d3010a60514f35a61698f16400c6cc12aa9c81
+- **Severity:** high
+- **Class:** C4
+- **Status:** open
+
+**What the framework claims** — `tools/read_test_results_tool.py`
+`map_to_file`: "The test file a result belongs to"; the stack accepts vitest
+as a *test_runner*, and the plan's *results* is "its JUnit XML".
+
+**What actually happens** — vitest 5.1.0 writes
+`<testcase classname="src/token-issuer/gemini-token-source.test.ts" ...>`
+with no `file` attribute. `map_to_file` splits the classname on `.` as a
+Python module path, so `src/token-issuer/gemini-token-source/test/ts` and its
+prefixes never match the stem `src/token-issuer/gemini-token-source.test`.
+`agent/run_gates_tool.py --stage unit_tests` reported, on commit 7ee2d73,
+RED_RUN_WITHOUT_RESULTS "no result belongs to this test file" for all 8
+token-issuer test files, although the suite wrote 245 results.
+
+**Reproduction** — `read_results([junit.xml])` of a vitest run, then
+`map_to_file(result, ["src/token-issuer/gemini-token-source.test.ts"])`:
+0 of 245 map. The same run with vitest's junit option
+`addFileAttribute: true`: 29 map.
+
+**Verification** — run (gate output above, and the two reads of the
+results with and without the attribute).
+
+**Blast radius** — every product using vitest, or any JUnit writer whose
+classname is a file path with dots.
+
+**Impact on this product** — the last of token-issuer's four stage 5
+attempts was spent; escalated to the architect.
+
+**Workaround applied** — the architect added `vitest.config.ts` (junit
+reporter with `addFileAttribute: true`), committed with the dependencies in
+the unpushed branch's first commit. Remove the option's reliance once the
+reader maps a path classname.
+
+### FB-14 — The red run checks out a bare worktree, so a stack whose test runner lives in node_modules can never run it
+
+- **Date:** 2026-11-29
+- **Framework version:** v5.5.0 @ 43d3010a60514f35a61698f16400c6cc12aa9c81
+- **Severity:** high
+- **Class:** C5
+- **Status:** open
+
+**What the framework claims** — `skills/swe/enforce_test_first_skill/SKILL.md`
+R4: "At the last test-only commit that added or changed it, the unit suite
+runs and writes its results". `skills/swe/choose_stack_skill/SKILL.md` line 42
+declares a *package_manager* row: "What the code installs its dependencies
+with".
+
+**What actually happens** — `gates/swe/verify_test_first_gate.py` `_red_run`
+adds a detached `git worktree` of the commit and runs the unit suite's *run*
+there; no tool runs the stack's *package_manager* (`npm ci`) — the only
+`package_manager` reference outside the tests is `tools/write_stack_table_tool.py`.
+`agent/run_gates_tool.py --stage unit_tests` reported RED_RUN_WITHOUT_RESULTS:
+"the unit suite exited 127 and wrote no results (/bin/sh: line 1:
+./node_modules/.bin/vitest: No such file or directory)" on 346b332 and
+5415789. The red run is kept per commit SHA, so a later commit cannot clear
+it without rebuilding the commits.
+
+**Reproduction** — a stack with `test_runner` vitest run as
+`./node_modules/.bin/vitest`, `node_modules/` ignored by git; commit a test
+and its stub; run the stage 5 gates.
+
+**Verification** — run (gate output above) and the code read.
+
+**Blast radius** — every product whose test runner is installed into the
+repository (npm, pnpm, yarn, a local virtualenv), not only this one.
+
+**Impact on this product** — token-issuer is at its last stage 5 attempt;
+stage 5 cannot pass until the suite installs what it runs.
+
+**Workaround applied** — with the person's approval (2026-11-29):
+`package.json` and `package-lock.json` pin the unit suite's tools from the
+stack, and the unit suite's *run* in `docs/verification-plan.md` starts with
+`npm ci --no-audit --no-fund --silent &&`, so every red run installs what it
+runs. The unpushed branch `build/tbo-capture-unit` was rebuilt so token-issuer
+arrives in one test-only commit. Remove the `npm ci` prefix once the
+framework installs the stack's dependencies before a red run.
+
+### FB-13 — The tester session cannot find the requirement files it must test
+
+- **Date:** 2026-11-29
+- **Framework version:** v5.5.0 @ 43d3010a60514f35a61698f16400c6cc12aa9c81
+- **Severity:** medium
+- **Class:** C5
+- **Status:** open
+
+**What the framework claims** — `plugins/swe/derive_unit_tests_plugin/SKILL.md`,
+*Explore*: the tester reads "the approved requirements, and for each component
+the requirements it meets ... with their acceptance criteria — every *Given /
+When / Then* becomes a test".
+
+**What actually happens** — the tester session for token-issuer (started with
+`tools/start_session_tool.py --session tester --component token-issuer`)
+reported twice in `.qf/sessions/tester-token-issuer.log`: "Without a way to
+list files I couldn't locate REQ-0124, REQ-0133 and REQ-0161 in
+`docs/requirements/`", and wrote those tests from the design's summary instead.
+
+**Reproduction** — a product whose requirement files are not named after the
+requirement IDs; start a tester session for a component meeting them.
+
+**Verification** — only read: the tester's own report; the session's tool
+rights were not inspected.
+
+**Blast radius** — every product whose requirement file names do not reveal
+the IDs they hold.
+
+**Impact on this product** — token-issuer's tests of REQ-0124, REQ-0133 and
+REQ-0161 rest on the design's summary, not the criteria; left for the
+reviewer agent to check.
+
+**Workaround applied** — none.
+
+### FB-12 — Unit test_files written from the repository root make every test invisible, and the findings never say so
+
+- **Date:** 2026-11-29
+- **Framework version:** v5.5.0 @ 43d3010a60514f35a61698f16400c6cc12aa9c81
+- **Severity:** high
+- **Class:** C4
+- **Status:** open
+
+**What the framework claims** — `contracts/verification_plan_contract.v1.schema.json`
+line 464: *test_files* are "relative to the folder its level's tests live in:
+paths.code_dir for unit". `check_verification_plan_gate` accepts the plan,
+and `verify_test_first_gate` reports what it finds missing.
+
+**What actually happens** — the tester wrote `test_files: ["src/**/*.test.ts",
+"src/**/*.test.tsx"]` with `paths.code_dir: src`. The run command
+(`vitest run --dir src`) finds the tests, but `read_unit_markers_tool.classify`
+matches the path inside `src/`, so no file is a test.
+`agent/run_gates_tool.py --stage unit_tests` then passes
+check_verification_plan_gate and reports, for files that carry
+`@unit[<id>]` markers, `MISSING_UNIT_TEST` "has no unit test naming it" and
+`CODE_BEFORE_TEST` "committed in 346b332, before its test" — tests and stubs
+were in that same commit. No finding names the plan or the pattern. The
+tester's retry, given those findings unchanged, could not find the cause: it
+concluded the units were built and the order was unfixable, and attempt 2
+failed identically.
+
+**Reproduction** — code_dir `src`; a unit suite with `test_files:
+["src/**/*.test.ts"]`; one `src/c/u.test.ts` and `src/c/u.ts`, both marked
+`@unit[u]`, in one commit; run the stage 5 gates.
+
+**Verification** — run (two gate runs, commits 346b332 and 5415789) and the
+code read (`gates/swe/verify_test_first_gate.py` `_classifier`,
+`tools/read_unit_markers_tool.py` `classify`).
+
+**Blast radius** — every product: writing the pattern from the root is the
+natural reading, and the run command sees the files.
+
+**Impact on this product** — token-issuer spent 2 of its 4 attempts at
+stage 5; the plan's pattern is still wrong.
+
+**Workaround applied** — none.
+
 ### FB-11 — Security gate still passes a SARIF log with no runs, and a leak exit with zero results, as clean scans
 
 - **Date:** 2026-11-22
