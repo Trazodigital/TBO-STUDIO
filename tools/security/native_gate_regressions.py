@@ -99,7 +99,7 @@ CASES = [
     ("osv high vulnerability exit 1", "clean", "dependency-high", ["SECURITY_FINDING"]),
     ("osv low vulnerability exit 1 keeps the severity policy", "clean", "dependency-low", []),
     ("both fail operationally together", "operational-1-valid-report", "operational-2-valid-report", ["SCAN_NOT_RUN", "SCAN_NOT_RUN"]),
-    # FB-11: the edges the adapter guards and the native gate does not (v5.4.9).
+    # FB-11: the edges the retired adapter guarded and the native gate of v5.4.9 did not (fixed in v5.4.11).
     ("FB-11: gitleaks exit 3 (leaks) but zero results", "leak-exit-no-results", "clean", ["SCAN_NOT_RUN"]),
     ("FB-11: SARIF with no runs at all", "runs-empty", "clean", ["SCAN_NOT_RUN"]),
     ("gitleaks exit 0 (clean) but a leak result", "clean-exit-with-leak", "clean", ["SECURITY_FINDING"]),

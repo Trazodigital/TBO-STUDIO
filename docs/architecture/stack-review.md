@@ -181,19 +181,21 @@ historical record of the adapter; no scanner row invokes it and CI no longer
 runs its tests.*
 
 The owner authorized an adapter outside `.framework`, invoked by **both**
-scanner rows until its retirement. It checked native status, validates the complete vendored OASIS
-SARIF 2.1.0 schema plus execution/result consistency, and atomically publishes
-only the original bytes. Any operational or validation error withholds the
-configured results file, so the gate reports `SCAN_NOT_RUN`. Diagnostics/raw data stay privately under
-ignored `.qf/security-scans/`, outside the gate's results paths.
+scanner rows until its retirement. It checked native status, validated the
+complete vendored OASIS SARIF 2.1.0 schema plus execution/result consistency,
+and atomically published only the original bytes. Any operational or
+validation error withheld the configured results file, so the gate reported
+`SCAN_NOT_RUN`. Diagnostics/raw data stayed privately under ignored
+`.qf/security-scans/`, outside the gate's results paths.
 
-OSV completed 0/1 remains unchanged. Reserved statuses are rejected until
-explicitly supported, not reclassified as general errors. Gitleaks runs with
-native `--exit-code 3`: 0/3 represents completion, while its ambiguous default
-1 becomes operational-only and blocks, including partial scans with findings.
-The severity policy is not altered: valid medium 6.9 can pass; 7.0/critical or
-unscored findings block `SECURITY_FINDING`. Empty results are allowed only for
-a completed, valid, self-contained clean scan, not an operational failure.
+OSV completed 0/1 stayed unchanged. Reserved statuses were rejected until
+explicitly supported, not reclassified as general errors. Gitleaks ran with
+native `--exit-code 3`: 0/3 represented completion, while its ambiguous default
+1 became operational-only and blocked, including partial scans with findings.
+The adapter did not alter the severity policy: valid medium 6.9 could pass;
+7.0/critical or unscored findings blocked `SECURITY_FINDING`. Empty results
+were allowed only for a completed, valid, self-contained clean scan, not an
+operational failure.
 
 [Executed synthetic matrix](evidence/fail-closed-scanner-checks.json) exercises
 the actual commands/adapter and real gate with scanner doubles, including
