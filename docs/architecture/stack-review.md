@@ -301,11 +301,15 @@ owner-authorized; it does not approve the checkpoint or authorize merge.
 Host checks still require their configured access; local results do not
 resolve the review against the previously published head.
 
-Latest local result (2026-11-12): `check_stack_decision_gate`,
+Latest local result (2026-11-28, framework v5.5.0 @ 43d3010, on the
+`stack.yaml` with the native scanner commands of #24): `check_stack_decision_gate`,
 `verify_decision_records_gate`, and `check_framework_feedback_gate` **pass**;
-full schema diagnostics are empty. The official stack table was generated
-successfully. The resolver's checkpoint status is reported below; local pass
-is not approval, integration verification, or evidence that a remote service
-runs a selected patch.
+full schema diagnostics against `stack_contract.v2` are empty, so
+`evidence/draft-validation.json` stays `[]`. The official stack table was
+regenerated with `write_stack_table_tool.py` and is unchanged. The resolver's
+checkpoint status is reported below; local pass is not approval, integration
+verification, or evidence that a remote service runs a selected patch.
 
-Resolver: stage `architecture`, status `awaiting_checkpoint`.
+Resolver (`resolve_stage_tool --check`, exit 0, no findings): stage
+`architecture`, status `awaiting_checkpoint` — this pull request's merge, once
+the architect approves its head, is the approval.
