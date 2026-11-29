@@ -3,7 +3,7 @@
 ```yaml decision
 id: ADR-0003
 title: Guard declared scanner reports until the native gate rejects every regression case (FB-7, FB-11)
-status: proposed
+status: superseded
 date: "2026-11-12"
 context: >-
   The independent reviewer requested changes on PR 10 at b94a3be because FB-7
@@ -51,8 +51,14 @@ consequences: >-
   tests and CI steps in one reviewed change. Upstream issue publication,
   commit, push, merge, deployment and human checkpoint approval
   are not authorized by this record. No real scanner or provider run is claimed.
+  Retired on 2026-11-28 (issue #24): framework v5.4.11 fixed FB-11, and all 20
+  cases of tools/security/native_gate_regressions.py pass against the native
+  gate of v5.5.0 (43d3010) without the adapter. Both scanner rows run the
+  direct native commands again, with the same completed_exit_codes; the
+  adapter, its vendored schema, its tests and its CI steps are removed. The
+  regression script stays as the evidence of the removal.
 ```
 
-[Implementation contract and removal](../../tools/security/README.md) ·
+[Removal evidence](../../tools/security/README.md) ·
 [Executed synthetic evidence](../architecture/evidence/fail-closed-scanner-checks.json) ·
 [Original FB-7 reproduction](../architecture/evidence/security-gate-reproduction.md).

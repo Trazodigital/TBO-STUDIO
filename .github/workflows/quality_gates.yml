@@ -16,7 +16,8 @@
 #
 # From the quality assurance stage on, the gates read the code host — pull
 # requests, their reviews and checks, issues — with the token every run has
-# (QF_HOST_TOKEN is github.token, with the read permissions below); no secret
+# (QF_HOST_TOKEN is github.token, with the read permissions below, given to
+# every step that runs a framework command); no secret
 # and no host setting is needed. A submitted or dismissed review runs the gates
 # again, so a pull request a person must review turns green once they approve
 # it (seal 4). release.yml tags an accepted release after its merge.
@@ -57,7 +58,8 @@
 # base branch: the job checks out the whole history, passes the base as QF_BASE,
 # and installs the product's toolchain before the gates run. The verification
 # report of the tree is written first — every suite runs once and the gates
-# reuse the runs — shown as the run's summary and kept as an artifact.
+# reuse the runs — shown as the run's summary and kept as an artifact. The runs
+# are kept for the commit too, so a review on an unchanged head reuses them.
 #
 # Every suite runs every test on every change (decision 32 of the unit stages),
 # within the time budget of its level (check_time_budget_gate). A run can be
@@ -111,25 +113,22 @@ jobs:
       - name: Install the framework's runtime dependencies
         run: pip install -r .framework/requirements.txt
 
-      # Product-owned regression checks for the explicitly temporary FB-7 adapter.
-      # Scanner doubles only: no scanner downloads, credentials or provider calls.
-      - name: Test the fail-closed scanner integration
-        env:
-          FB7_EVIDENCE: .qf/fb7-regression-evidence.json
-        run: python -B -m unittest discover -s tests/tooling -p 'test_*.py' -v
-
-      - name: Keep the fail-closed regression evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: fb7-regression-evidence
-          path: .qf/fb7-regression-evidence.json
-          if-no-files-found: error
-
       # Replace with the product's own toolchain: the tools of its stack
       # (paths.stack_file) must run here, e.g. actions/setup-java plus Maven.
       - name: Install the product's toolchain
         run: echo "Install the tools the stack lists." >&2
+
+      # A review submitted on a head already checked runs the gates again on the
+      # same tree: the runs kept for this commit (.qf/runs, run_stack_commands_tool)
+      # are restored, so the suites and checks do not run twice, and every gate
+      # still decides. A new commit has no kept runs, and the main branch's run
+      # checks its own commit afresh (FB-92).
+      - name: Restore the runs kept for this commit
+        id: kept-runs
+        uses: actions/cache/restore@v4
+        with:
+          path: .qf/runs
+          key: qf-runs-${{ github.sha }}
 
       - name: "Crossing sign: wait, the gates are running"
         if: github.event.pull_request
@@ -138,6 +137,8 @@ jobs:
         run: python .framework/tools/post_merge_status_tool.py --sha "${{ github.event.pull_request.head.sha }}" --running
 
       - name: Write the verification report
+        env:
+          QF_HOST_TOKEN: ${{ github.token }}
         run: python .framework/tools/write_verification_report_tool.py --root .
 
       - name: "Checkpoint-4 review: post it when a person must review"
@@ -153,6 +154,13 @@ jobs:
           set -o pipefail
           mkdir -p .qf
           python .framework/agent/resolve_stage_tool.py --root . --check | tee .qf/stage.json
+
+      - name: Keep the runs for this commit
+        if: always() && steps.kept-runs.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .qf/runs
+          key: qf-runs-${{ github.sha }}
 
       - name: "Crossing sign: wait, or ready to merge"
         if: always() && github.event.pull_request
