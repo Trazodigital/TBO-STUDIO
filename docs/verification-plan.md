@@ -25,6 +25,7 @@ unit:
     - Vitest 5.1.0 test runner on Node.js 24.22.3
     - vi.fn and vi.spyOn for test doubles; no database, network, process or real clock
     - '@vitest/coverage-v8 5.1.0 for coverage'
+    - react-dom/server renderToStaticMarkup for the frontend screens, in the Node environment (no DOM test environment in the stack)
   selection: every unit test on every pull request
   regression: all unit tests run again on every change
   coverage: {metric: lines, minimum: 80}
@@ -166,3 +167,91 @@ Tests and stubs in `src/lead-submitter/`, one module per unit named after it.
 - **Measurements.** No requirement the component meets is measured by the
   *unit* suite (REQ-0076, REQ-0178 security; REQ-0078, REQ-0079, REQ-0180
   integration): no measurement test.
+
+### frontend
+
+Tests and stubs in `src/frontend/`, one module per unit named after it.
+
+- **Field catalog location.** The design places it at
+  `src/shared/field-catalog.ts`; its stub lies in the component's folder,
+  `src/frontend/field-catalog.ts` (stubs lie in a folder named after the
+  component). The coder may re-export it from `src/shared` for token-issuer
+  and lead-submitter.
+- **Signatures.** Taken from the units' inputs and outputs. `fields`,
+  `EMAIL_PATTERN` and `llenarCampoDeclaration` (field-catalog; a definition is
+  `{key, kind, required, maxLength, options}`); `validateField(key, raw)` →
+  `{valid, value}` or `{valid: false, reason}`; `initialJourneyState()` and
+  `journeyReducer(state, event)`, with the `JourneyState`, `JourneyEvent` and
+  `VisitorAction` shapes the stub declares; `resolveVoiceProposal(state,
+  {id, campo, valor})`; `createLeadClient({fetch, timeoutSignal,
+  now}).send(brief)` → `{outcome, clientWaitMs}`; `createFlowTelemetry({faroUrl,
+  initializeFaro, randomUUID}).record(flow, phase, outcome?, attemptKey?)` and
+  `TBO_EVENT_NAMES`; `createAudioIo(browser, onChunk)` with `openMicrophone`,
+  `play`, `flush`, `stop`, and `createPcm16Chunker(onChunk)`;
+  `connectLiveChannel({credential, signal, onEvent, createClient})` → a
+  channel with `sendAudio`, `sendContext`, `sendToolResponse(id, result)`,
+  `close`; `createVoiceSession({getState, dispatch, flushSync, fetch,
+  openAudio, connect})` with `start(generation)`, `close(cause)`,
+  `decide(choice)`; `nextSelectView(view, input, optionCount)` and
+  `GlassSelect`; the screens `CaptureForm`, `CorrectionForm`, `BriefReview`
+  (`{state, fields, onAction}`) and `VoiceControl` (`{state, onAction}`);
+  `createCaptureController({createVoiceSession, leadClient, telemetry})` with
+  `getState`, `subscribe`, `dispatch`, `act`, and `CaptureApp({controller})`.
+- **Seams.** Doubles replace only what leaves the component or the unit: the
+  fetch to `/api/voice-token` and `/api/lead`, the 10 s signal, the clock,
+  Faro's `initializeFaro`, `crypto.randomUUID`, the browser's audio devices
+  (getUserMedia, AudioContext, the AudioWorklet node), the GoogleGenAI client
+  factory, react-dom's `flushSync`, and, for capture-app, voice-session,
+  lead-client and flow-telemetry. field-catalog, field-validator,
+  journey-reducer and voice-proposal-resolver run for real inside the units
+  that call them. The 15000 ms start bound is a `setTimeout` on the global
+  timer, faked with `vi.useFakeTimers`.
+- **No DOM.** The stack has no DOM test environment, so the screens are
+  presentational functions of their props, rendered with react-dom/server in a
+  probe that also keeps their element tree, whose handlers are called
+  directly. glass-select's keyboard and pointer rules are the pure
+  `nextSelectView`. Markers the tests read: each input's `name` is its field
+  key; the element holding a compact row's value carries `maxWidth: '55%'`
+  and `textOverflow: 'ellipsis'`; the orb's wrapper carries `data-orb`
+  (`listening`, `solving`); the mic button's `aria-label` contains
+  "micrófono"; the recoverable voice error carries `data-voice-error`; the
+  confirmation buttons carry `data-choice` (`accept`, `keep`); the result of
+  the last attempt carries `data-outcome`; the correction button's text
+  contains "corregir", the review button of correction-form "revis"; the busy
+  message contains a form of "ocupado". The rest of the copy stays open (D17).
+- **Journey reducer.** A closed voice generation is no longer current: its
+  late events are dropped. At the top of the generation and attempt ranges
+  (2^53 − 1) a new session or attempt is refused. Voice-applied values and
+  their confirmations follow D2, D3, D5 and D6 as the design assumes them.
+- **Validator.** The length limit applies to the trimmed value; a catalog
+  value is compared exactly.
+- **Lead client.** A status outside 100..599 is `failed`; only the named
+  fields of a 400 `invalid_brief` that are catalog keys are kept.
+- **Voice session.** Generations outside 1..2^53 − 1 are refused before the
+  microphone; the credential answer is classified as the design's table, any
+  other status or body `http_error`; `voice-closed` is dispatched before
+  `close()` returns; the session reports calls, answers, cancellations and
+  the beginning of a close as voice events (`voice-tool-call`,
+  `voice-tool-answered`, `voice-tool-cancelled`, `voice-closing`) for
+  capture-app's telemetry.
+- **Audio.** The worklet posts Float32Array frames at 16000 Hz mono;
+  NotAllowedError and SecurityError are a denial, any other failure an
+  unavailable microphone; PCM16 is `s < 0 ? s * 32768 : s * 32767`, clamped.
+- **Live channel.** connect rejects on a failed handshake; a session that
+  opens after its signal was aborted is closed at once.
+- **Telemetry.** An outcome outside the closed set of codes is left out of
+  the event, which is still sent. D14 (no automatic signal from the real
+  2.14.0 SDK) needs the SDK and is left to integration. The
+  `preguntas_proyecto` error `off_catalog` for a voice value (D13) is not
+  unit-tested: the voice events carry no field.
+- **Start-up stop.** The frontend reads no required variable; `VITE_FARO_URL`
+  is optional, and its missing or invalid cases are tested in flow-telemetry
+  without an `@env` marker.
+- **Measurements.** No requirement the component meets is measured by the
+  *unit* suite (REQ-0144, the REQ-016x..REQ-019x observability and reliability
+  rows: integration; the privacy rows: security): no measurement test.
+- **Dependencies.** The test files import `react` and `react-dom/server`,
+  which `package.json` lists at 18.3.1, as the stack does.
+- **Form.** The test files follow the stack's format check (Prettier,
+  `printWidth` 120, single quotes): an assertion too long for one line keeps
+  its checks and moves its parts into named locals.
