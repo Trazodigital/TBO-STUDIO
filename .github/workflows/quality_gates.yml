@@ -115,8 +115,12 @@ jobs:
 
       # Replace with the product's own toolchain: the tools of its stack
       # (paths.stack_file) must run here, e.g. actions/setup-java plus Maven.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.22.3"
+
       - name: Install the product's toolchain
-        run: echo "Install the tools the stack lists." >&2
+        run: npm ci --no-audit --no-fund
 
       # A review submitted on a head already checked runs the gates again on the
       # same tree: the runs kept for this commit (.qf/runs, run_stack_commands_tool)
