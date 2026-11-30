@@ -28,7 +28,10 @@ export interface VoiceTokenResult {
   correlationId: string;
 }
 
-export async function handleVoiceTokenRequest(request: Request, deps: VoiceTokenHandlerDeps): Promise<VoiceTokenResult> {
+export async function handleVoiceTokenRequest(
+  request: Request,
+  deps: VoiceTokenHandlerDeps,
+): Promise<VoiceTokenResult> {
   // D6: the id is always the server's; a client-sent X-Correlation-Id is never read.
   const correlationId = deps.newCorrelationId();
   const startedAt = deps.now();

@@ -10,9 +10,7 @@ export interface LokiSettings {
 
 /** The name of the first required setting found missing or invalid, never its value. */
 export type UnconfiguredReason =
-  | 'GEMINI_API_KEY'
-  | 'GEMINI_TOKEN_SESSION_START_WINDOW_SECONDS'
-  | 'GEMINI_TOKEN_EXPIRY_SECONDS';
+  'GEMINI_API_KEY' | 'GEMINI_TOKEN_SESSION_START_WINDOW_SECONDS' | 'GEMINI_TOKEN_EXPIRY_SECONDS';
 
 export type IssuerConfig =
   | {
@@ -36,7 +34,8 @@ const DECIMAL_INTEGER = /^[0-9]+$/;
 
 export function readIssuerConfig(environment: NodeJS.ProcessEnv): IssuerConfig {
   const loki = readLokiSettings(environment);
-  const unconfigured = (reason: UnconfiguredReason): IssuerConfig => Object.freeze({ mode: 'unconfigured', reason, loki });
+  const unconfigured = (reason: UnconfiguredReason): IssuerConfig =>
+    Object.freeze({ mode: 'unconfigured', reason, loki });
 
   const geminiApiKey = environment.GEMINI_API_KEY;
   if (geminiApiKey === undefined || geminiApiKey.trim() === '') return unconfigured('GEMINI_API_KEY');

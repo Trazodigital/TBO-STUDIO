@@ -54,6 +54,10 @@ function errorKey(outcome: ErrorOutcome): ErrorKey {
   return typeof outcome === 'object' ? outcome.kind : outcome;
 }
 
-function answer(status: TokenResponseStatus, body: { token: string } | { error: string }, headers: Headers): TokenResponse {
+function answer(
+  status: TokenResponseStatus,
+  body: { token: string } | { error: string },
+  headers: Headers,
+): TokenResponse {
   return { response: new Response(JSON.stringify(body), { status, headers }), status };
 }
