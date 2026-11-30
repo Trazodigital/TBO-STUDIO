@@ -12,3 +12,4 @@ __pycache__/
 
 # Dependencies installed by npm ci.
 node_modules/
+.vitest/
