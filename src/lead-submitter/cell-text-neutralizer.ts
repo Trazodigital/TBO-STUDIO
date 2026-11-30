@@ -1,8 +1,10 @@
-// @unit[cell-text-neutralizer]
-// Stub generated from docs/design/lead-submitter.md (unit cell-text-neutralizer):
-// the signature from its inputs and outputs and a default return, nothing else.
+// @unit[cell-text-neutralizer] @sdoc[REQ-0057]
+// Prefixes with an apostrophe every value a spreadsheet would read as a formula,
+// changing nothing else (docs/design/lead-submitter.md, ADR-0007). Never a refusal.
+
+/** =, +, -, @, tab (0x09), CR (0x0D) and LF (0x0A) as the first character. */
+const FORMULA_START = /^[=+\-@\t\r\n]/;
 
 export function neutralizeCellText(value: string): string {
-  void value;
-  return null as unknown as string;
+  return FORMULA_START.test(value) ? `'${value}` : value;
 }
