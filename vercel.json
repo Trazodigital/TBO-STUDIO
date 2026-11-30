@@ -1,0 +1,6 @@
+{
+  "functions": {
+    "api/voice-token.ts": { "maxDuration": 10 },
+    "api/lead.ts": { "maxDuration": 12 }
+  }
+}
