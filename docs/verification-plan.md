@@ -36,6 +36,80 @@ unit:
       results: reports/unit/junit.xml
       coverage: reports/unit/coverage/cobertura-coverage.xml
       test_files: ["**/*.test.ts", "**/*.test.tsx"]
+integration:
+  techniques:
+    - one component test file per component, through its own interfaces only, with the test double the architecture declares at every other end
+    - one integration test file per approved sequence diagram, following its messages across the real components, with only the external actors doubled
+    - depth full - each flow's error path and every invariant the components can show, each interaction once, never a rule a unit test already shows
+    - per observability requirement, a test marked @sdoc that captures the emitted events at the in-memory telemetry sink (Faro) and the in-memory log sink (Loki) and asserts each by name, requirement and correlation id
+    - per requirement measured by the integration suite, a test that measures its metric and writes the value, in its threshold's unit, to the suite's measurements files
+  pass_fail_criteria: every component and integration test passes and every measured value meets its threshold; a failing test blocks the merge and is fixed in the code, never in the test
+  entry_criteria:
+    - every unit test passes
+    - the composition roots src/api/voice-token.ts and src/api/lead.ts, and the frontend factories src/main.tsx wires, exist
+  exit_criteria:
+    - every component, every approved flow and every step of the order has a passing test
+    - every interface between two components is crossed by a message of a tested flow
+    - every event of every observability requirement is asserted by a passing @sdoc test
+    - every requirement measured by the integration suite has a value that meets its threshold
+  infrastructure:
+    - Vitest 5.1.0 test runner on Node.js 24.22.3, in the Node environment (no DOM test environment in the stack), test files in parallel
+    - fake Gemini token source - an in-memory Gemini auth_tokens endpoint behind the global fetch the real @google/genai 3.2.0 client calls
+    - fake lead webhook - an in-memory Apps Script Web App behind the global fetch, answering a receipt through one 302 as Apps Script does
+    - in-memory log sink - an in-memory Loki push endpoint behind the global fetch, and the functions' standard output captured
+    - in-memory telemetry sink - the initializeFaro seam of flow-telemetry, running the frontend's own beforeSend on each item
+    - scripted Gemini Live session - the GoogleGenAI client factory of live-channel
+    - scripted visitor - the visitor's actions through the capture controller, and a scripted microphone and speakers at audio-io's AudioBrowser
+    - stub token issuer and stub lead submitter - canned answers of /api/voice-token and /api/lead, for the frontend's component test only
+    - the Vercel request context (waitUntil, no deadline) in place of the Vercel runtime
+    - react-dom/server renderToStaticMarkup for what the visitor sees
+  regression: every component and integration test runs again on every change, since every flow file starts the whole product; the shared world is it/support/world.ts
+  order:
+    - step: token-issuer alone, behind its composition root
+      components: [token-issuer]
+      preconditions:
+        - the fake Gemini token source and the in-memory log sink answer behind the global fetch
+        - the Vercel request context is installed
+        - token-issuer cold-started with valid settings
+      selection: [token-issuer]
+    - step: lead-submitter alone, behind its composition root
+      components: [lead-submitter]
+      preconditions:
+        - the fake lead webhook and the in-memory log sink answer behind the global fetch
+        - the Vercel request context is installed
+        - lead-submitter cold-started with valid settings
+      selection: [lead-submitter]
+    - step: frontend alone, wired as src/main.tsx wires it
+      components: [frontend]
+      preconditions:
+        - the stub token issuer and the stub lead submitter answer behind the browser's fetch
+        - the scripted Gemini Live session, microphone and speakers are in place
+        - the in-memory telemetry sink is reached through a valid Faro URL
+      selection: [frontend]
+    - step: frontend joins token-issuer over token-request
+      components: [frontend, token-issuer]
+      preconditions:
+        - the token-issuer and frontend steps pass
+        - the browser's fetch hands /api/voice-token to token-issuer in process
+      selection: [contacto, correo, preguntas-proyecto, voz-inicio, voz-campos, voz-cierre]
+    - step: frontend joins lead-submitter over lead-request
+      components: [frontend, lead-submitter]
+      preconditions:
+        - the lead-submitter and frontend steps pass
+        - the browser's fetch hands /api/lead to lead-submitter in process
+      selection: [envio]
+    - step: the whole product
+      components: [frontend, token-issuer, lead-submitter]
+      preconditions:
+        - the two joining steps pass
+      selection: [mensaje-brief, recorrido-general]
+  suites:
+    integration:
+      tool: vitest
+      run: npm ci --no-audit --no-fund --silent && ./node_modules/.bin/vitest run --dir it --reporter=default --reporter=junit --outputFile.junit=reports/integration/junit.xml
+      results: reports/integration/junit.xml
+      measurements: reports/integration/measurements/*.json
+      test_files: ["**/*.test.ts"]
 ```
 
 ## Assumptions of the unit tests
@@ -203,7 +277,7 @@ Tests and stubs in `src/frontend/`, one module per unit named after it.
   `createCaptureController({createVoiceSession, leadClient, telemetry})` with
   `getState`, `subscribe`, `dispatch`, `act`, and `CaptureApp({controller})`.
 - **Seams.** Doubles replace only what leaves the component or the unit: the
-  fetch to `/api/voice-token` and `/api/lead`, the 10 s signal, the clock,
+  fetch to `/api/voice-token` and `/api/lead`, lead-client's 9500 ms signal, the clock,
   Faro's `initializeFaro`, `crypto.randomUUID`, the browser's audio devices
   (getUserMedia, AudioContext, the AudioWorklet node), the GoogleGenAI client
   factory, react-dom's `flushSync`, and, for capture-app, voice-session,
@@ -231,7 +305,9 @@ Tests and stubs in `src/frontend/`, one module per unit named after it.
 - **Validator.** The length limit applies to the trimmed value; a catalog
   value is compared exactly.
 - **Lead client.** A status outside 100..599 is `failed`; only the named
-  fields of a 400 `invalid_brief` that are catalog keys are kept.
+  fields of a 400 `invalid_brief` that are catalog keys are kept. The signal
+  is 9500 ms and the client wait 0..9500 ms: REQ-0144's 10 s is an end-to-end
+  ceiling kept with a 500 ms margin (the architect's answer on pull request #32).
 - **Voice session.** Generations outside 1..2^53 − 1 are refused before the
   microphone; the credential answer is classified as the design's table, any
   other status or body `http_error`; `voice-closed` is dispatched before
@@ -262,3 +338,93 @@ Tests and stubs in `src/frontend/`, one module per unit named after it.
 - **Form.** The test files follow the stack's format check (Prettier,
   `printWidth` 120, single quotes): an assertion too long for one line keeps
   its checks and moves its parts into named locals.
+
+## Assumptions of the integration tests
+
+Settled by the assembler without asking (derive_integration_tests_plugin,
+*Ask*); the reviewer agent judges each one. Each test file repeats the ones it
+rests on in its header.
+
+- **Folder and files.** Component and integration tests live in `it/`, one
+  file per component (`<component>.component.test.ts`) and one per flow
+  (`<flow>.flow.test.ts`). The shared world, `it/support/world.ts`, matches no
+  `test_files` pattern. The unit suite runs `--dir src` and the integration
+  suite `--dir it`, so neither picks up the other's files; `vitest.config.ts`
+  sets no `include`, so Vitest's default pattern applies in both.
+- **Checks.** `tsconfig.json`, `eslint.config.js` and `.prettierignore` include
+  `it/`, so the stack's typecheck, lint and format checks cover the tests too.
+  These are configuration files, not product code.
+- **What runs before a step.** Nothing outside the process: every external
+  actor is the double the architecture declares (see *infrastructure* above),
+  so no network, database or deployed service is needed. Each test file
+  cold-starts both functions once (fresh modules reading valid settings), in a
+  `beforeAll`, which also pays the one-time load of the SDKs outside every test.
+- **Where the doubles sit.** The fake Gemini token source, the fake lead
+  webhook and the in-memory Loki answer behind the global `fetch` the functions
+  and the @google/genai SDK call, so token-issuer's real SDK client, adapter and
+  log sink run in front of them. The browser's `fetch` hands `/api/voice-token`
+  and `/api/lead` to the default export of the composition roots in process; an
+  aborted browser signal rejects the browser's wait, as a browser does, and the
+  function never sees it.
+- **The frontend's composition root.** `src/main.tsx` needs a DOM the stack's
+  Node test environment has not, so `it/support/world.ts` wires the frontend
+  exactly as main.tsx does — the same factories with the same arguments,
+  `flushSync` of react-dom included — replacing only the browser objects: fetch,
+  the audio devices, the GoogleGenAI client and `initializeFaro`.
+- **Integration order.** The architecture allows any order of the two
+  functions; they are integrated alone first, then the frontend alone with
+  stubs, then the frontend joined to token-issuer (`token-request`), then to
+  lead-submitter (`lead-request`), then the whole product. Each flow sits in the
+  first step whose components its tests need: contacto and correo use voice for
+  their INV-7 and INV-9, so they follow token-issuer's joining; mensaje-brief
+  ends in a submission, so it runs with the whole product.
+- **How events are captured.** Browser events: the in-memory telemetry sink
+  stands at `initializeFaro`; it runs the frontend's own `beforeSend` on each
+  item, as the Faro SDK's transport does, and keeps what passes, by name and
+  attributes. Server events: the in-memory Loki keeps every pushed line, and
+  the functions' standard output is captured; the after-response push is
+  awaited through the Vercel request context's `waitUntil`. Each @sdoc test
+  asserts every event of its requirement by its literal name, the requirement
+  and the pairing of correlation ids, at Faro and, for REQ-0180 and REQ-0183,
+  also at Loki with the id the function answered in `X-Correlation-Id`.
+- **Failing receivers.** "Failing" is a receiver that fails at once (Faro's
+  `pushEvent` throws; Loki's fetch rejects); "indefinitely pending" one that
+  never answers (Faro's push and Loki's fetch never settle).
+- **Measurements.** Each test file writes its own
+  `reports/integration/measurements/<file>.json` (measurements.v1), in the
+  threshold's unit; the suite's `measurements` glob collects them. The value is
+  written before the threshold is asserted, so a failing value is still kept.
+  - `== 100 %` (REQ-0166, -0169, -0172, -0175, -0180, -0183, -0185, -0187,
+    -0188): the share of the expected events of the file's attempts — at least
+    one ending in `end` and one in `error` — found with their name,
+    requirement, outcome and correlation id. For REQ-0180 and REQ-0183 the
+    share is the mean of the browser's and the function's events. The sample
+    is the test's own attempts, not every acceptance criterion the
+    requirement lists: those are the unit tests'.
+  - `== 0 alteraciones` (REQ-0078, -0087, -0093, -0104, -0114, -0168, -0171,
+    -0174, -0177, -0190): the same scenario runs with the receiver available,
+    failing and indefinitely pending; each run whose observable result
+    (journey state, network calls and statuses, voice resources, webhook calls;
+    for the functions, the answer) differs from the available run, or that does
+    not finish within 5 s, counts one.
+  - `<= 10 s` (REQ-0079, REQ-0144): the wall-clock time from the request to
+    the answer while the other end never answers, recorded unrounded at the
+    resolution of `performance.now()` (a fraction of a millisecond), never
+    rounded toward the threshold. REQ-0079 is measured on lead-submitter with a silent
+    webhook; REQ-0144 on the frontend with a silent stub lead submitter.
+- **Envio's branch A.** An invalid payload cannot come from the real frontend,
+  which validates with the same field-catalog before sending, so the branch is
+  shown in halves by the component tests: lead-submitter refusing a bypassing
+  client's payload, and the frontend keeping the brief on a 400.
+- **D4 and D10.** The fake token source verifies what the SDK sends (`POST
+  /v1beta/auth_tokens`, `uses: 1`) and that its 5000 ms timeout ends as
+  `provider_timeout`; the frontend opens Live with `apiVersion: 'v1beta'`.
+  Whether the real Google server accepts v1beta for both stays open: no test
+  reaches the network.
+- **Test data, not expectations.** The Gemini key, the webhook secret, the Loki
+  credentials, the credential windows (60 s and 1800 s), the brief and the
+  scripted voice values are test data nobody gave; no expected value rests on
+  them beyond what they are.
+- **Time budget.** The framework's default, 300 s for the suite; the longest
+  tests wait for real timers once each (8 s, 9.5 s and 5 s, in different files
+  that run in parallel).

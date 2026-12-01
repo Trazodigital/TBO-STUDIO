@@ -3,11 +3,12 @@
 // Requirements: REQ-0068 (202 is the only acceptance), REQ-0073, REQ-0129 (a timeout never claims
 // the remote side gave up), REQ-0082, REQ-0143 (no retry inside), REQ-0130, REQ-0194 (the
 // POST goes only to lead-submitter's /api/lead), REQ-0144 (the wait ends at 10 s at most, answer body
-// included), REQ-0072 (5xx, network and timeout are failures), D12 (a 2xx other than 202 is failed).
+// included: an end-to-end ceiling, so the signal is set at 9500 ms with a 500 ms margin, client wait
+// 0..9500 ms), REQ-0072 (5xx, network and timeout are failures), D12 (a 2xx other than 202 is failed).
 // Interface lead-request: the body is exactly the nine keys (lead-submitter lead-brief-schema).
 //
-// Assumptions: the fetch, the 10 s signal (AbortSignal.timeout in production) and the clock are
-// injected, so no network or real clock is used; a status outside 100..599 is never an acceptance.
+// Assumptions: the fetch, the 9500 ms signal (AbortSignal.timeout(9500) in production) and the clock
+// are injected, so no network or real clock is used; a status outside 100..599 is never an acceptance.
 import { describe, expect, it, vi } from 'vitest';
 import { createLeadClient } from './lead-client';
 
@@ -101,19 +102,19 @@ describe('lead-client — the request (REQ-0130, REQ-0194)', () => {
   });
 
   // @unit[lead-client]
-  it('bounds the attempt with a 10000 ms signal handed to fetch (REQ-0144)', async () => {
+  it('bounds the attempt with a 9500 ms signal handed to fetch (REQ-0144)', async () => {
     const { client, fetchDouble, timeoutSignal, controller } = harness();
     await client.send(BRIEF);
     const sameSignal = fetchDouble.mock.calls[0]?.[1]?.signal === controller.signal;
-    expect([timeoutSignal.mock.calls[0], sameSignal]).toEqual([[10000], true]);
+    expect([timeoutSignal.mock.calls[0], sameSignal]).toEqual([[9500], true]);
   });
 
   // @unit[lead-client]
-  it('asks for a fresh 10 s signal on every attempt, never the previous one (REQ-0082 error)', async () => {
+  it('asks for a fresh 9500 ms signal on every attempt, never the previous one (REQ-0082 error)', async () => {
     const { client, timeoutSignal } = harness();
     await client.send(BRIEF);
     await client.send(BRIEF);
-    expect(timeoutSignal.mock.calls).toEqual([[10000], [10000]]);
+    expect(timeoutSignal.mock.calls).toEqual([[9500], [9500]]);
   });
 });
 
@@ -214,9 +215,9 @@ describe('lead-client — classification of the answer', () => {
   });
 });
 
-describe('lead-client — the 10 s wait (REQ-0144, client wait 0..10000 ms)', () => {
+describe('lead-client — the 9500 ms wait (REQ-0144 10 s ceiling, client wait 0..9500 ms)', () => {
   // @unit[lead-client]
-  it('classifies a fetch ended by the 10 s signal as timeout', async () => {
+  it('classifies a fetch ended by the 9500 ms signal as timeout', async () => {
     const { client, controller } = harness({ fetch: hangingFetch() });
     const pending = client.send(BRIEF);
     controller.abort(new DOMException('The operation timed out.', 'TimeoutError'));
@@ -265,9 +266,9 @@ describe('lead-client — the 10 s wait (REQ-0144, client wait 0..10000 ms)', ()
   });
 
   // @unit[lead-client]
-  it('reports a client wait of 10000 ms for an answer at the bound (the maximum)', async () => {
-    const { client } = harness({ times: [0, 10000] });
-    expect((await client.send(BRIEF)).clientWaitMs).toBe(10000);
+  it('reports a client wait of 9500 ms for an answer at the bound (the maximum)', async () => {
+    const { client } = harness({ times: [0, 9500] });
+    expect((await client.send(BRIEF)).clientWaitMs).toBe(9500);
   });
 
   /** Just outside: once the bound fired, anything that arrives later is still timeout. */

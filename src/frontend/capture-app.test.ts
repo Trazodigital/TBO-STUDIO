@@ -369,7 +369,7 @@ describe('capture-app — submission (REQ-0067, REQ-0068, REQ-0072, REQ-0075, RE
 
   // @unit[capture-app]
   it('sends the same brief again as a new attempt after a technical failure, only when pressed (REQ-0072, REQ-0082, REQ-0143)', async () => {
-    const h = harness({ send: async () => ({ outcome: { kind: 'timeout' }, clientWaitMs: 10000 }) });
+    const h = harness({ send: async () => ({ outcome: { kind: 'timeout' }, clientWaitMs: 9500 }) });
     await h.act(...TO_REVIEW, SUBMIT);
     const afterFailure = h.send.mock.calls.length;
     await h.act(SUBMIT);

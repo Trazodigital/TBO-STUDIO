@@ -1,0 +1,4 @@
+stage: integration_verification
+number: 7
+date: '2026-12-01T13:25:25+00:00'
+commit: d75f60a50aae24c4755cd87e6dec95b0e95dd560
