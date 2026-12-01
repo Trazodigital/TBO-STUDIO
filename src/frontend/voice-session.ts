@@ -165,11 +165,16 @@ export function createVoiceSession(deps: VoiceSessionDeps): VoiceSession {
   }
 
   function onToolCall(callId: string, args: unknown): void {
-    deps.dispatch({ type: 'voice-tool-call', generation, callId });
     const { campo, valor } = (typeof args === 'object' && args !== null ? args : {}) as {
       campo?: unknown;
       valor?: unknown;
     };
+    // D13: the call's field goes with it, so capture-app can tell an off-catalog value on the active question.
+    deps.dispatch(
+      typeof campo === 'string'
+        ? { type: 'voice-tool-call', generation, callId, field: campo }
+        : { type: 'voice-tool-call', generation, callId },
+    );
     const decision = resolveVoiceProposal(deps.getState(), { id: callId, campo, valor });
     if (decision.kind === 'error') return answer(callId, 'error', decision.reason);
     if (decision.kind === 'apply') return applyAndAnswer(callId, decision.field, decision.value);

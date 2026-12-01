@@ -3,9 +3,12 @@
 // failed or was ended by Gemini, and the confirmation of a voice proposal that would replace a
 // manual edit (docs/design/frontend.md, voice-control). Presentational; every value is React text.
 //
-// Assumption (coder): thinking-orbs and lucide-react are in the stack but not in package.json yet;
-// the orb is a styled element carrying its thinking-orbs state (listening, solving) until they are.
+// The orb is thinking-orbs 0.3.1 and the mic icons lucide-react 0.454.0 (stack). Assumption (coder):
+// the orb's state is also carried by its wrapper as data-orb, since ThinkingOrb draws on a canvas;
+// the theme is pinned to dark, the page's own, so no theme is detected while rendering.
+import { Mic, MicOff } from 'lucide-react';
 import type { ReactElement } from 'react';
+import { ThinkingOrb } from 'thinking-orbs';
 import type { FieldKey } from './field-catalog';
 import type { JourneyState, VisitorAction, VoiceError } from './journey-reducer';
 
@@ -44,15 +47,13 @@ export function VoiceControl({ state, onAction }: VoiceControlProps): ReactEleme
   // REQ-0116, REQ-0155: from review on there is no mic.
   const micShown = mode === 'capture' || voiceOpen;
   const starting = mode === 'voice-starting';
+  const orbState = listening ? 'listening' : 'solving';
 
   return (
     <section className="flex flex-col items-center gap-3">
-      <div
-        data-orb={listening ? 'listening' : 'solving'}
-        className={
-          listening ? 'h-24 w-24 animate-pulse rounded-full bg-cyan-400/70' : 'h-24 w-24 rounded-full bg-white/30'
-        }
-      />
+      <div data-orb={orbState}>
+        <ThinkingOrb state={orbState} size={64} theme="dark" aria-hidden="true" />
+      </div>
       {listening && <p className="text-xs tracking-widest">ESCUCHANDO VOZ ACTIVA</p>}
 
       {micShown && (
@@ -62,9 +63,10 @@ export function VoiceControl({ state, onAction }: VoiceControlProps): ReactEleme
           disabled={starting}
           aria-label={listening ? 'Apagar micrófono' : starting ? 'Conectando micrófono' : 'Activar micrófono'}
           aria-pressed={voiceOpen}
-          className="rounded-full border border-white/30 px-5 py-3 disabled:opacity-50"
+          className="flex items-center gap-2 rounded-full border border-white/30 px-5 py-3 disabled:opacity-50"
           onClick={starting ? undefined : () => onAction({ type: 'mic-pressed' })}
         >
+          {listening ? <MicOff aria-hidden="true" size={18} /> : <Mic aria-hidden="true" size={18} />}
           {listening ? 'Apagar voz' : starting ? 'Conectando…' : 'Hablar'}
         </button>
       )}

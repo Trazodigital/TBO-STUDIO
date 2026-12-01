@@ -1,4 +1,4 @@
-// @unit[capture-app] @sdoc[REQ-0207] @sdoc[REQ-0130] @sdoc[REQ-0081] @sdoc[REQ-0188] @sdoc[REQ-0121] @sdoc[REQ-0125]
+// @unit[capture-app] @sdoc[REQ-0207] @sdoc[REQ-0130] @sdoc[REQ-0081] @sdoc[REQ-0188] @sdoc[REQ-0121] @sdoc[REQ-0125] @sdoc[REQ-0172]
 // Composes the journey — holds the store, renders the screen of the current mode, turns visitor
 // actions and voice events into journey events and starts voice sessions and submission attempts
 // (docs/design/frontend.md, capture-app). Every event goes through dispatch, so it is the one place
@@ -12,6 +12,7 @@ import type { FlowTelemetry, OutcomeCode, TelemetryFlow, TelemetryPhase } from '
 import {
   initialJourneyState,
   journeyReducer,
+  QUESTION_FIELDS,
   type JourneyEvent,
   type JourneyState,
   type VisitorAction,
@@ -119,13 +120,12 @@ function recordBoundaries(prev: JourneyState, next: JourneyState, event: Journey
     default:
       break;
   }
-  // preguntas_proyecto: a question that stops being the active one was chosen or skipped; a new active one starts.
-  const before = activeQuestion(prev);
-  const after = activeQuestion(next);
-  if (before !== after) {
-    if (before !== null) record('preguntas_proyecto', 'end');
-    if (after !== null) record('preguntas_proyecto', 'start');
-  }
+}
+
+/** The field key of the question active in `state`, if any. */
+function activeQuestionField(state: JourneyState): FieldKey | null {
+  const index = activeQuestion(state);
+  return index === null ? null : (QUESTION_FIELDS[index] ?? null);
 }
 
 /** The nine values of the brief, in the catalog's order: already trimmed by the review (REQ-0194). */
@@ -172,12 +172,45 @@ export function createCaptureController(deps: CaptureAppDeps): CaptureController
     }
   }
 
+  /** D13: the field of each open llenar_campo call, by call id, as voice-session reported it. */
+  const callFields = new Map<string, string>();
+  /** preguntas_proyecto: the active question's attempt already ended in error, so no end follows. */
+  let questionFailed = false;
+
+  /**
+   * preguntas_proyecto (D13, REQ-0172): a question that becomes active starts; one that stops being
+   * active was chosen or skipped and ends — unless a voice value off its catalog already ended it in
+   * error `off_catalog`. The voice-proposal-resolver answers such a value `invalid_value`.
+   */
+  function recordQuestion(prev: JourneyState, next: JourneyState, event: JourneyEvent): void {
+    if (event.type === 'voice-tool-call' && event.field !== undefined) callFields.set(event.callId, event.field);
+    if (event.type === 'voice-tool-answered' || event.type === 'voice-tool-cancelled') {
+      const field = callFields.get(event.callId);
+      callFields.delete(event.callId);
+      const offCatalog =
+        event.type === 'voice-tool-answered' && event.result === 'error' && event.reason === 'invalid_value';
+      const onActive = field !== undefined && field === activeQuestionField(prev);
+      if (offCatalog && onActive && isCurrentVoice(prev, event.generation) && !questionFailed) {
+        record('preguntas_proyecto', 'error', 'off_catalog');
+        questionFailed = true;
+      }
+    }
+    if (event.type === 'voice-closed') callFields.clear(); // its calls are answered or cancelled by now
+    const before = activeQuestion(prev);
+    const after = activeQuestion(next);
+    if (before === after) return;
+    if (before !== null && !questionFailed) record('preguntas_proyecto', 'end');
+    questionFailed = false;
+    if (after !== null) record('preguntas_proyecto', 'start');
+  }
+
   function dispatch(event: JourneyEvent): void {
     const prev = state;
     const next = journeyReducer(prev, event);
     state = next;
     recordJourney(prev, next, event);
     recordBoundaries(prev, next, event, record);
+    recordQuestion(prev, next, event);
     if (next !== prev) listeners.forEach((listener) => listener());
   }
 

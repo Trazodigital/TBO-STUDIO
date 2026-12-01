@@ -70,7 +70,13 @@ export type JourneyEvent =
   | { readonly type: 'submission-resolved'; readonly attempt: number; readonly outcome: LeadOutcome }
   | { readonly type: 'mic-pressed' }
   | { readonly type: 'voice-ready'; readonly generation: number }
-  | { readonly type: 'voice-tool-call'; readonly generation: number; readonly callId: string }
+  | {
+      readonly type: 'voice-tool-call';
+      readonly generation: number;
+      readonly callId: string;
+      /** The call's `campo` as received, when a string: a field key for telemetry, never a value (D13). */
+      readonly field?: string;
+    }
   | {
       readonly type: 'voice-value-applied';
       readonly generation: number;
