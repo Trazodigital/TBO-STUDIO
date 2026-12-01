@@ -583,6 +583,9 @@ describe('capture-app — flow telemetry (D13)', () => {
   });
 
   // @unit[capture-app]
+  // The error closes the failed attempt in place of its end (REQ-0172 edge, D13): once the question
+  // moves on, the next one opens and no end is recorded for it. Assumption: voice is turned off by
+  // the visitor before the skip, so the skip runs in capture, as in every other skip of this suite.
   it('records preguntas_proyecto error off_catalog, not end, for an off-catalog voice value on the active question (REQ-0172 edge)', async () => {
     const h = harness();
     await h.act(...CONTACT, ...EMAIL);
@@ -590,7 +593,8 @@ describe('capture-app — flow telemetry (D13)', () => {
     const call = { type: 'voice-tool-call', generation: 1, callId: 'fc-3', field: 'projectType' };
     h.controller.dispatch(call as JourneyEvent);
     h.controller.dispatch(toolError('invalid_value'));
-    expect(h.of('preguntas_proyecto')).toEqual(['start', 'error:off_catalog']);
+    await h.act(MIC, SKIP);
+    expect(h.of('preguntas_proyecto')).toEqual(['start', 'error:off_catalog', 'start']);
   });
 
   // @unit[capture-app]
