@@ -1,7 +1,7 @@
 // @unit[voice-session]
 // Unit tests of voice-session (docs/design/frontend.md, "Voice session"), written before the code.
 // Requirements: start — REQ-0083, REQ-0084, REQ-0085, REQ-0086, REQ-0088, REQ-0089, REQ-0090,
-// REQ-0091, REQ-0094, REQ-0117, REQ-0118, REQ-0124, REQ-0148, REQ-0151, REQ-0157, REQ-0192;
+// REQ-0091, REQ-0094, REQ-0117, REQ-0118, REQ-0148, REQ-0151, REQ-0157, REQ-0192;
 // context — REQ-0119, REQ-0158; tool calls — REQ-0054, REQ-0095..REQ-0099, REQ-0101, REQ-0132,
 // REQ-0152, REQ-0153, REQ-0154, REQ-0162, REQ-0202; failures and close — REQ-0092, REQ-0100,
 // REQ-0102, REQ-0103, REQ-0107, REQ-0109, REQ-0112, REQ-0113, REQ-0115, REQ-0142, REQ-0156,
@@ -15,7 +15,9 @@
 // run for real; the state is read through getState and written literally here; the 15000 ms bound
 // is a setTimeout on the global timer (faked here), so no real clock is used; dispatch is
 // synchronous and voice-closed is dispatched before close() returns; start(g) refuses a generation
-// outside 1..2^53-1 without touching the microphone.
+// outside 1..2^53-1 without touching the microphone; the voice-tool-call event carries `field`, the
+// call's `campo` as received when it is a string (left out otherwise), so capture-app can record the
+// preguntas_proyecto error off_catalog of D13 — a field key, never a value.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AudioIo, MicrophoneResult } from './audio-io';
 import type { JourneyEvent, JourneyState } from './journey-reducer';
@@ -218,7 +220,7 @@ describe('voice-session — permission first (REQ-0084, REQ-0085, REQ-0094, REQ-
   });
 
   // @unit[voice-session] @security[outbound-calls]
-  it('after permission, makes one POST to /api/voice-token with no body and a signal (REQ-0085 happy, REQ-0124)', async () => {
+  it('after permission, makes one POST to /api/voice-token with no body and a signal (REQ-0085 happy)', async () => {
     const h = harness({ fetch: hangingFetch });
     void h.session.start(1);
     await settle();
@@ -568,12 +570,12 @@ describe('voice-session — tool calls (REQ-0095..REQ-0099, REQ-0132, REQ-0154, 
   });
 
   // @unit[voice-session]
-  it('reports each call and its resolution as voice events for telemetry', async () => {
+  it('reports each call, with its field, and its resolution as voice events for telemetry (D13)', async () => {
     const h = harness();
     await activate(h);
     h.emit(llenar('fc-6', 'company', 'Acme'));
     await settle();
-    const received = { type: 'voice-tool-call', generation: 1, callId: 'fc-6' };
+    const received = { type: 'voice-tool-call', generation: 1, callId: 'fc-6', field: 'company' };
     const answered = { type: 'voice-tool-answered', generation: 1, callId: 'fc-6', result: 'ok' };
     expect([h.ofType('voice-tool-call'), h.ofType('voice-tool-answered')]).toEqual([[received], [answered]]);
   });
@@ -592,6 +594,24 @@ describe('voice-session — tool calls (REQ-0095..REQ-0099, REQ-0132, REQ-0154, 
       reason: 'unknown_field',
     };
     expect(h.ofType('voice-tool-answered')).toEqual([answered]);
+  });
+
+  /** D13: capture-app needs the call's field to record preguntas_proyecto error off_catalog. */
+  // @unit[voice-session]
+  it('reports the field of an off-catalog call, then its error answer invalid_value (D13, REQ-0172 edge)', async () => {
+    const h = harness();
+    await activate(h);
+    h.emit(llenar('fc-8', 'projectType', 'crypto'));
+    await settle();
+    const received = { type: 'voice-tool-call', generation: 1, callId: 'fc-8', field: 'projectType' };
+    const answered = {
+      type: 'voice-tool-answered',
+      generation: 1,
+      callId: 'fc-8',
+      result: 'error',
+      reason: 'invalid_value',
+    };
+    expect([h.ofType('voice-tool-call'), h.ofType('voice-tool-answered')]).toEqual([[received], [answered]]);
   });
 });
 

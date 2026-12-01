@@ -172,11 +172,9 @@ Tests and stubs in `src/lead-submitter/`, one module per unit named after it.
 
 Tests and stubs in `src/frontend/`, one module per unit named after it.
 
-- **Field catalog location.** The design places it at
-  `src/shared/field-catalog.ts`; its stub lies in the component's folder,
-  `src/frontend/field-catalog.ts` (stubs lie in a folder named after the
-  component). The coder may re-export it from `src/shared` for token-issuer
-  and lead-submitter.
+- **Field catalog location.** The design places it in the component's
+  folder, `src/frontend/field-catalog.ts`, plain data with no React or
+  browser import, so token-issuer and lead-submitter import the same module.
 - **Signatures.** Taken from the units' inputs and outputs. `fields`,
   `EMAIL_PATTERN` and `llenarCampoDeclaration` (field-catalog; a definition is
   `{key, kind, required, maxLength, options}`); `validateField(key, raw)` →
@@ -242,8 +240,10 @@ Tests and stubs in `src/frontend/`, one module per unit named after it.
 - **Telemetry.** An outcome outside the closed set of codes is left out of
   the event, which is still sent. D14 (no automatic signal from the real
   2.14.0 SDK) needs the SDK and is left to integration. The
-  `preguntas_proyecto` error `off_catalog` for a voice value (D13) is not
-  unit-tested: the voice events carry no field.
+  `preguntas_proyecto` error `off_catalog` for a voice value (D13) is tested
+  in capture-app and voice-session: `voice-tool-call` carries `field`, the
+  call's `campo` when it is a string, and an error answer `invalid_value` to a
+  call on the active question's field records that error in place of `end`.
 - **Start-up stop.** The frontend reads no required variable; `VITE_FARO_URL`
   is optional, and its missing or invalid cases are tested in flow-telemetry
   without an `@env` marker.

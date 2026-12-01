@@ -1,7 +1,8 @@
 // @unit[brief-review]
 // Unit tests of brief-review (docs/design/frontend.md), written before the code.
 // Requirements: REQ-0059 (nine rows in the agreed order, labels for catalogs), REQ-0141 ("Sin
-// especificar" for an empty optional), REQ-0052 (labels in the brief), REQ-0064, REQ-0159 (one
+// especificar" for an empty optional), REQ-0052 (labels in the brief), REQ-0057 (the message keeps its
+// line breaks: one text node, '\n' included), REQ-0064, REQ-0159 (one
 // explicit send), REQ-0065, REQ-0140 (correction optional), REQ-0067 (send disabled while pending),
 // REQ-0068, REQ-0075, REQ-0128, REQ-0165, REQ-0203 (acceptance claims no follow-up, no reset),
 // REQ-0070 (after a rejection only the correction), REQ-0072, REQ-0073, REQ-0129, REQ-0143 (after a
@@ -373,11 +374,15 @@ describe('brief-review — values are text (threat capture T, E)', () => {
   });
 
   // @unit[brief-review]
-  it('keeps the line breaks of the message as text', () => {
+  it('keeps the line breaks of the message as text (REQ-0057)', () => {
     const { tree } = review(journey({ values: { ...FULL, message: 'uno\ndos' } }));
-    const text = textOf(tree);
-    const together = text.includes('uno\ndos');
-    const apart = text.includes('uno') && text.includes('dos');
-    expect(together || apart).toBe(true);
+    const nodes: string[] = [];
+    const collect = (node: ReactNode): void => {
+      if (typeof node === 'string') return void nodes.push(node);
+      if (Array.isArray(node)) return node.forEach((child) => collect(child as ReactNode));
+      if (isValidElement(node)) collect((node as Element).props.children as ReactNode);
+    };
+    collect(tree);
+    expect(nodes).toContain('uno\ndos');
   });
 });

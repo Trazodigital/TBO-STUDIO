@@ -1,7 +1,7 @@
 // @unit[lead-client]
 // Unit tests of lead-client (docs/design/frontend.md), written before the code.
 // Requirements: REQ-0068 (202 is the only acceptance), REQ-0073, REQ-0129 (a timeout never claims
-// the remote side gave up), REQ-0082, REQ-0143 (no retry inside), REQ-0130, REQ-0194, REQ-0200 (the
+// the remote side gave up), REQ-0082, REQ-0143 (no retry inside), REQ-0130, REQ-0194 (the
 // POST goes only to lead-submitter's /api/lead), REQ-0144 (the wait ends at 10 s at most, answer body
 // included), REQ-0072 (5xx, network and timeout are failures), D12 (a 2xx other than 202 is failed).
 // Interface lead-request: the body is exactly the nine keys (lead-submitter lead-brief-schema).
@@ -68,7 +68,7 @@ function hangingRead(init: RequestInit): () => Promise<unknown> {
   };
 }
 
-describe('lead-client — the request (REQ-0130, REQ-0194, REQ-0200)', () => {
+describe('lead-client — the request (REQ-0130, REQ-0194)', () => {
   // @unit[lead-client] @security[input-validation]
   it('POSTs once to /api/lead of its own origin, never to the webhook', async () => {
     const { client, fetchDouble } = harness();

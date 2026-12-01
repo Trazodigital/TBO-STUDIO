@@ -19,8 +19,10 @@
 // (server snapshot included, so react-dom/server can render it). Doubles replace only what leaves
 // the unit: voice-session (one per activation), lead-client and flow-telemetry; journey-reducer,
 // field-validator, field-catalog and the screens run for real. The fake voice session dispatches
-// voice-closing then voice-closed synchronously inside close(). The preguntas_proyecto error
-// `off_catalog` of D13 is not tested here: the voice events carry no field (see the report).
+// voice-closing then voice-closed synchronously inside close(). The voice-tool-call event carries
+// `field`, the call's `campo` (D13 needs it): an error answer `invalid_value` to a call whose field is
+// the active question records preguntas_proyecto error `off_catalog` in place of its end; a call for
+// any other field leaves preguntas_proyecto alone.
 // lead-client's send takes the brief (Record<FieldKey, string>), so the double is typed with it.
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -578,6 +580,39 @@ describe('capture-app — flow telemetry (D13)', () => {
     h.controller.dispatch({ type: 'voice-tool-call', generation: 1, callId: 'fc-3' });
     h.controller.dispatch(ending as JourneyEvent);
     expect(h.of('voz_campos')).toEqual(['start', `error:${code}`]);
+  });
+
+  // @unit[capture-app]
+  it('records preguntas_proyecto error off_catalog, not end, for an off-catalog voice value on the active question (REQ-0172 edge)', async () => {
+    const h = harness();
+    await h.act(...CONTACT, ...EMAIL);
+    await voiceActive(h);
+    const call = { type: 'voice-tool-call', generation: 1, callId: 'fc-3', field: 'projectType' };
+    h.controller.dispatch(call as JourneyEvent);
+    h.controller.dispatch(toolError('invalid_value'));
+    expect(h.of('preguntas_proyecto')).toEqual(['start', 'error:off_catalog']);
+  });
+
+  // @unit[capture-app]
+  it('keeps voz_campos error invalid_value for that call too (REQ-0172 edge, REQ-0185 edge)', async () => {
+    const h = harness();
+    await h.act(...CONTACT, ...EMAIL);
+    await voiceActive(h);
+    const call = { type: 'voice-tool-call', generation: 1, callId: 'fc-3', field: 'projectType' };
+    h.controller.dispatch(call as JourneyEvent);
+    h.controller.dispatch(toolError('invalid_value'));
+    expect(h.of('voz_campos')).toEqual(['start', 'error:invalid_value']);
+  });
+
+  // @unit[capture-app]
+  it('records no preguntas_proyecto error for an off-catalog voice value on another question (REQ-0172)', async () => {
+    const h = harness();
+    await h.act(...CONTACT, ...EMAIL);
+    await voiceActive(h);
+    const call = { type: 'voice-tool-call', generation: 1, callId: 'fc-3', field: 'budget' };
+    h.controller.dispatch(call as JourneyEvent);
+    h.controller.dispatch(toolError('invalid_value'));
+    expect(h.of('preguntas_proyecto')).toEqual(['start']);
   });
 });
 
