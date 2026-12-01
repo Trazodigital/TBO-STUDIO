@@ -426,5 +426,5 @@ rests on in its header.
   scripted voice values are test data nobody gave; no expected value rests on
   them beyond what they are.
 - **Time budget.** The framework's default, 300 s for the suite; the longest
-  tests wait for real timers once each (8 s, 10 s and 5 s, in different files
+  tests wait for real timers once each (8 s, 9.5 s and 5 s, in different files
   that run in parallel).
