@@ -138,7 +138,8 @@ outputs:
   - {name: llenar_campo declaration, type: FunctionDeclaration, range: not applicable, unit: not applicable}
 ```
 
-The module is `src/shared/field-catalog.ts`, plain data and no imports from
+The module is `src/frontend/field-catalog.ts` (a unit's file lies in its
+component's folder), plain data and no imports from
 React or the browser, so token-issuer (declaration, base instruction) and
 lead-submitter (schema) import the same one. This settles token-issuer D3
 and lead-submitter D3 for the catalog and the tool; the instruction's
