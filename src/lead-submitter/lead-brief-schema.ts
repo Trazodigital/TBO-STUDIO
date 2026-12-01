@@ -4,9 +4,11 @@
 // D2, D3, D8). A refusal names fields of the closed set only, never a value or
 // a Zod message, so a 400 cannot echo the input.
 import { z } from 'zod';
+// D3: the nine names, the four catalogs and the regex are the frontend field-catalog's,
+// imported, so the server checks exactly what the frontend validates.
+import { EMAIL_PATTERN, fields, type FieldDefinition, type FieldKey } from '../frontend/field-catalog';
 
-export type BriefField =
-  'name' | 'phone' | 'company' | 'email' | 'projectType' | 'budget' | 'timeline' | 'industry' | 'message';
+export type BriefField = FieldKey;
 
 export type LeadBrief = Record<BriefField, string>;
 
@@ -18,47 +20,38 @@ export interface BriefCheck {
   invalidFieldCount: number;
 }
 
-// Assumption (D3): the design imports the names, catalogs and regex from the frontend's
-// field-catalog (src/shared/field-catalog.ts), which is still a stub; they are held here,
-// with the same values from wishes.md, until that unit is built and can be imported.
-/** The nine names, in the order they are delivered. */
-export const BRIEF_FIELDS: readonly BriefField[] = [
-  'name',
-  'phone',
-  'company',
-  'email',
-  'projectType',
-  'budget',
-  'timeline',
-  'industry',
-  'message',
-];
-
-/** The agreed regex (REQ-0145), never Zod's own email(); personal domains pass. */
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PROJECT_TYPES = ['landing', 'ecommerce', 'webapp', 'redesign', 'automation', 'other'];
-const BUDGETS = ['lt10k', '10to20k', '20to30k', 'quote'];
-const TIMELINES = ['urgent', '1to3', '3to6', 'flexible'];
-const INDUSTRIES = ['retail', 'health', 'education', 'realestate', 'tech', 'services', 'other'];
+/** The nine names, in the order they are delivered (the catalog's order). */
+export const BRIEF_FIELDS: readonly BriefField[] = Object.freeze(fields.map((definition) => definition.key));
 
 /** `.trim()` runs before every check, and the trimmed value is what is delivered. */
 const text = () => z.string().trim();
-/** Empty is allowed (Prefiero no decir); otherwise an exact catalog value. */
-const catalog = (values: readonly string[]) => text().refine((value) => value === '' || values.includes(value));
 
-// D2: no length limit per field beyond the 32768-byte body limit of lead-request-guard.
+/**
+ * The rule of one field after trim. D2: the catalog's length limits are the frontend's and
+ * are not enforced here; the 32768-byte body limit of lead-request-guard is the only bound.
+ */
+function fieldRule(definition: FieldDefinition): z.ZodType<string> {
+  switch (definition.kind) {
+    case 'email':
+      // The agreed regex (REQ-0145), never Zod's own email(); personal domains pass.
+      return text().regex(EMAIL_PATTERN);
+    case 'catalog': {
+      // Empty is allowed (Prefiero no decir); otherwise an exact code of the catalog.
+      const codes = definition.options.map((option) => option.code);
+      return text().refine((value) => value === '' || codes.includes(value));
+    }
+    default:
+      return definition.required ? text().min(1) : text();
+  }
+}
+
+const shape = Object.fromEntries(fields.map((definition) => [definition.key, fieldRule(definition)])) as Record<
+  BriefField,
+  z.ZodType<string>
+>;
+
 // Strict: an unknown key — a client-sent correlation_id or secret included (D8) — is an invalid brief.
-const briefSchema = z.strictObject({
-  name: text().min(1),
-  phone: text(),
-  company: text(),
-  email: text().regex(EMAIL_PATTERN),
-  projectType: catalog(PROJECT_TYPES),
-  budget: catalog(BUDGETS),
-  timeline: catalog(TIMELINES),
-  industry: catalog(INDUSTRIES),
-  message: text(),
-});
+const briefSchema = z.strictObject(shape);
 
 export function checkLeadBrief(json: unknown): BriefCheck {
   const parsed = briefSchema.safeParse(json);
@@ -72,8 +65,8 @@ export function checkLeadBrief(json: unknown): BriefCheck {
     const field = issue.path[0];
     if (isBriefField(field)) invalid.add(field);
   }
-  const fields = BRIEF_FIELDS.filter((field) => invalid.has(field));
-  return { result: { kind: 'invalid', fields }, invalidFieldCount: fields.length };
+  const invalidFields = BRIEF_FIELDS.filter((field) => invalid.has(field));
+  return { result: { kind: 'invalid', fields: invalidFields }, invalidFieldCount: invalidFields.length };
 }
 
 function isBriefField(key: unknown): key is BriefField {

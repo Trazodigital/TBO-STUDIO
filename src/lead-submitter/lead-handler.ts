@@ -1,4 +1,4 @@
-// @unit[lead-handler] @sdoc[REQ-0127] @sdoc[REQ-0163] @sdoc[REQ-0204] @sdoc[REQ-0078] @sdoc[REQ-0069] @sdoc[REQ-0200]
+// @unit[lead-handler] @sdoc[REQ-0127] @sdoc[REQ-0163] @sdoc[REQ-0204] @sdoc[REQ-0078] @sdoc[REQ-0069] @sdoc[REQ-0195] @sdoc[REQ-0200]
 // Runs one submission in order — guard, validation, configuration, delivery,
 // response — and hands its log events to the sink after the response
 // (docs/design/lead-submitter.md, D8, D9). Nothing of the brief is kept after
