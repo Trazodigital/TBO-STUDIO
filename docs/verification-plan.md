@@ -277,7 +277,7 @@ Tests and stubs in `src/frontend/`, one module per unit named after it.
   `createCaptureController({createVoiceSession, leadClient, telemetry})` with
   `getState`, `subscribe`, `dispatch`, `act`, and `CaptureApp({controller})`.
 - **Seams.** Doubles replace only what leaves the component or the unit: the
-  fetch to `/api/voice-token` and `/api/lead`, the 10 s signal, the clock,
+  fetch to `/api/voice-token` and `/api/lead`, lead-client's 9500 ms signal, the clock,
   Faro's `initializeFaro`, `crypto.randomUUID`, the browser's audio devices
   (getUserMedia, AudioContext, the AudioWorklet node), the GoogleGenAI client
   factory, react-dom's `flushSync`, and, for capture-app, voice-session,
@@ -305,7 +305,9 @@ Tests and stubs in `src/frontend/`, one module per unit named after it.
 - **Validator.** The length limit applies to the trimmed value; a catalog
   value is compared exactly.
 - **Lead client.** A status outside 100..599 is `failed`; only the named
-  fields of a 400 `invalid_brief` that are catalog keys are kept.
+  fields of a 400 `invalid_brief` that are catalog keys are kept. The signal
+  is 9500 ms and the client wait 0..9500 ms: REQ-0144's 10 s is an end-to-end
+  ceiling kept with a 500 ms margin (the architect's answer on pull request #32).
 - **Voice session.** Generations outside 1..2^53 − 1 are refused before the
   microphone; the credential answer is classified as the design's table, any
   other status or body `http_error`; `voice-closed` is dispatched before
