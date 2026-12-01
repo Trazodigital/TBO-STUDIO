@@ -76,12 +76,14 @@ describe('token-log-sink — the line (REQ-0181, REQ-0183)', () => {
   it('writes the literal values of REQ-0183 on every line: requirement, component and the request correlation_id', () => {
     const { sink, lines } = harness();
     sink.record(START);
-    expect(lines()[0]).toMatchObject({
-      event: 'tbo.voz_inicio.start',
-      requirement: 'REQ-0183',
-      component: 'token-issuer',
-      correlation_id: ID,
-    });
+    sink.record(END);
+    sink.record(ERROR);
+    const literal = { requirement: 'REQ-0183', component: 'token-issuer', correlation_id: ID };
+    expect(lines()).toEqual([
+      expect.objectContaining({ event: 'tbo.voz_inicio.start', ...literal }),
+      expect.objectContaining({ event: 'tbo.voz_inicio.end', ...literal }),
+      expect.objectContaining({ event: 'tbo.voz_inicio.error', ...literal }),
+    ]);
   });
 
   // @unit[token-log-sink] @security[stored-data]

@@ -86,12 +86,18 @@ Tests in `src/token-issuer/`.
   `status: 429`.
 - **Constraints.** `llenar_campo` takes `campo` (enum of the nine field keys)
   and `valor`, both required (frontend D1); only a non-blank base instruction
-  is checked, its wording being open (frontend D16).
+  is checked, its wording being open (frontend D16). The declaration is the
+  frontend field-catalog's export `llenarCampoDeclaration`
+  (`src/frontend/field-catalog.ts`), carried unchanged and compared by deep
+  equality (D3); `valor`'s description lists every code of the four catalogs
+  (frontend D1).
 - **Loki settings.** Invalid means a push URL that is not `https://`, or a
   blank user or token.
 - **Log sink.** An elapsed time outside 0..10000 ms is written without
   `elapsed_ms`; a negative time left skips the push; a time left above
-  10000 ms is still bounded at 2000 ms. Each line reaches standard output
+  10000 ms is still bounded at 2000 ms. The literal `requirement`
+  (`REQ-0183`), `component` and `correlation_id` are checked on `.start`,
+  `.end` and `.error` alike. Each line reaches standard output
   when recorded; Loki gets one push on `push()`; `pushWaitMs` is the time
   the push took on the sink's clock.
 - **Handler.** A log sink that throws while recording never turns the answer
