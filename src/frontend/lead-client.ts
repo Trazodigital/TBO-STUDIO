@@ -1,7 +1,8 @@
 // @unit[lead-client] @sdoc[REQ-0068] @sdoc[REQ-0144] @sdoc[REQ-0073] @sdoc[REQ-0082]
 // Sends one reviewed brief to /api/lead, waits at most 10 s, and classifies the answer of that
-// attempt (docs/design/frontend.md, lead-client). No retry inside: a retry is a new attempt the
-// visitor confirms (REQ-0082, REQ-0143).
+// attempt (docs/design/frontend.md, lead-client). REQ-0144's 10 s is an end-to-end ceiling, so the
+// attempt itself is bounded at 9500 ms, a 500 ms margin for timer and event-loop lateness. No retry
+// inside: a retry is a new attempt the visitor confirms (REQ-0082, REQ-0143).
 import { fields, type FieldKey } from './field-catalog';
 
 export type LeadOutcome =
@@ -13,14 +14,14 @@ export type LeadOutcome =
 
 export interface LeadClientDeps {
   readonly fetch: typeof fetch;
-  /** The 10 s bound, AbortSignal.timeout in production. */
+  /** The 9500 ms bound of the attempt, AbortSignal.timeout in production. */
   readonly timeoutSignal: (milliseconds: number) => AbortSignal;
   readonly now: () => number;
 }
 
 export interface LeadSendResult {
   readonly outcome: LeadOutcome;
-  /** Client wait of the attempt, 0..10000 ms. */
+  /** Client wait of the attempt, 0..9500 ms. */
   readonly clientWaitMs: number;
 }
 
@@ -29,7 +30,7 @@ export interface LeadClient {
 }
 
 const LEAD_URL = '/api/lead';
-const CLIENT_WAIT_MS = 10000;
+const CLIENT_WAIT_MS = 9500;
 const FIELD_KEYS: readonly FieldKey[] = fields.map((definition) => definition.key);
 
 /** The body is exactly the nine keys and nothing else (lead-submitter lead-brief-schema). */
@@ -58,7 +59,7 @@ async function classify(response: Response): Promise<LeadOutcome> {
   if (status === 202) return { kind: 'accepted' }; // REQ-0068: the only acceptance.
   if (status >= 400 && status <= 499 && status !== 429) {
     if (status !== 400) return { kind: 'rejected', fields: [] };
-    // Read inside the 10 s signal: a body that never ends is still bounded (REQ-0144).
+    // Read inside the 9500 ms signal: a body that never ends is still bounded (REQ-0144).
     return { kind: 'rejected', fields: namedFields(parseJson(await response.text())) };
   }
   // 429 of the WAF, 5xx (504 delivery_timeout included, REQ-0073), any other status; D12: a 2xx other than 202.
