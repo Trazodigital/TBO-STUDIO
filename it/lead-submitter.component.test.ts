@@ -20,7 +20,7 @@
  *   REQ-0078 counts each failing or indefinitely pending Loki run whose answer differs from the run
  *   with Loki available, or that does not answer within 5 s. REQ-0079 is the wall-clock time, in s,
  *   from the request to the answer while the webhook never answers (the wait the function bounds),
- *   reported at 0.01 s, the instrument's resolution.
+ *   recorded unrounded at the clock's own resolution (performance.now()), never rounded toward the threshold.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -93,8 +93,7 @@ describe('lead-submitter — lead-request and validated-delivery', () => {
       outside.webhook.script = 'silent';
       const started = performance.now();
       const response = await submit();
-      // Reported at the instrument's resolution, 0.01 s: a timer fires at or just after its delay.
-      const waitedSeconds = Math.round((performance.now() - started) / 10) / 100;
+      const waitedSeconds = (performance.now() - started) / 1000;
       recordMeasurement('lead-submitter', 'REQ-0079', waitedSeconds, 's');
       expect([response.status, await response.json()]).toEqual([504, { error: 'delivery_timeout' }]);
       expect(waitedSeconds).toBeLessThanOrEqual(10);

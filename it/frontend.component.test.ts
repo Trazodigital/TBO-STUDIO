@@ -19,8 +19,8 @@
  * - Branch A of envio, the browser's half: a 400 from the server keeps the brief and asks for a
  *   correction (lastOutcome `rejected`); the real frontend never sends a brief the server refuses.
  * - REQ-0144 is measured here, where the lead submitter can be silent: the wall-clock time, in s,
- *   from the visitor's confirmation until the attempt is no longer pending, reported at 0.01 s, the
- *   instrument's resolution (a timer fires at, or a fraction of a millisecond after, its delay).
+ *   from the visitor's confirmation until the attempt is no longer pending, recorded unrounded at the
+ *   clock's own resolution (performance.now(), a fraction of a millisecond), never rounded toward the threshold.
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import {
@@ -108,8 +108,7 @@ describe('frontend — capture and lead-request', () => {
       const started = performance.now();
       await browser.visitor.submit();
       const state = await waitForState(browser.controller, (next) => next.mode !== 'submitting', 15000);
-      // Reported at the instrument's resolution, 0.01 s: a timer fires at or just after its delay.
-      const waitedSeconds = Math.round((performance.now() - started) / 10) / 100;
+      const waitedSeconds = (performance.now() - started) / 1000;
       recordMeasurement('frontend', 'REQ-0144', waitedSeconds, 's');
       expect([state.mode, state.lastOutcome, state.values, state.pendingAttempt]).toEqual([
         'review',

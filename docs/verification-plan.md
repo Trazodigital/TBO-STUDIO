@@ -406,9 +406,9 @@ rests on in its header.
     for the functions, the answer) differs from the available run, or that does
     not finish within 5 s, counts one.
   - `<= 10 s` (REQ-0079, REQ-0144): the wall-clock time from the request to
-    the answer while the other end never answers, reported at 0.01 s, the
-    instrument's resolution (a timer fires at, or a fraction of a millisecond
-    after, its delay). REQ-0079 is measured on lead-submitter with a silent
+    the answer while the other end never answers, recorded unrounded at the
+    resolution of `performance.now()` (a fraction of a millisecond), never
+    rounded toward the threshold. REQ-0079 is measured on lead-submitter with a silent
     webhook; REQ-0144 on the frontend with a silent stub lead submitter.
 - **Envio's branch A.** An invalid payload cannot come from the real frontend,
   which validates with the same field-catalog before sending, so the branch is
