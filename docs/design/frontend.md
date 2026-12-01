@@ -106,7 +106,7 @@ The sequence diagram shows it; in words:
    `voice-session` first, then dispatches the review; `brief-review` renders
    the nine rows. A correction goes back to `correction-form`.
 5. "ENVIAR SOLICITUD": the reducer sets the pending attempt, `lead-client`
-   makes one POST bounded at 10 s, and the outcome of that attempt only is
+   makes one POST bounded at 9.5 s, inside the 10 s ceiling, and the outcome of that attempt only is
    dispatched.
 6. At each flow boundary `capture-app` records `start`, `end` or `error`
    in `flow-telemetry`, which hands an allowlisted event to Faro without
@@ -583,15 +583,19 @@ inputs:
   - {name: brief, type: "Record<FieldKey, string>", range: not applicable, unit: not applicable}
 outputs:
   - {name: outcome, type: "{kind: 'accepted'} | {kind: 'rejected', fields: FieldKey[]} | {kind: 'failed', status: number} | {kind: 'timeout'} | {kind: 'network'}", range: not applicable, unit: not applicable}
-  - {name: client wait, type: number, range: {min: 0, max: 10000}, unit: ms}
+  - {name: client wait, type: number, range: {min: 0, max: 9500}, unit: ms}
   - {name: http status, type: int, range: {min: 100, max: 599}, unit: HTTP status code}
 ```
 
 `fetch('/api/lead', {method: 'POST', headers: {'Content-Type':
 'application/json'}, body: JSON.stringify(brief), signal:
-AbortSignal.timeout(10000)})`, the body exactly the nine keys and nothing
+AbortSignal.timeout(9500)})`, the body exactly the nine keys and nothing
 else (lead-submitter `lead-brief-schema`). The signal covers the answer's
-body too, so the wait ends at 10 s at most (REQ-0144). Classification:
+body too, so the wait ends at 10 s at most (REQ-0144). REQ-0144's 10 s is an
+end-to-end ceiling from the visitor's confirmation until the attempt is no
+longer pending (the architect's answer on pull request #32): a timer fires at
+or after its delay and the event loop adds its own lateness, so the signal is
+set at 9500 ms, keeping a 500 ms margin. Classification:
 
 | Answer | outcome |
 |---|---|
