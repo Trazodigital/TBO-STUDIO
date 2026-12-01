@@ -1,0 +1,264 @@
+# Verification plan
+
+Stage 5 (SWE.4 BP1). The unit section is written before the first unit test
+(enforce_test_first_skill). Other sections and components grow it; it is never
+rewritten.
+
+```yaml verification_plan
+contract: verification_plan.v1
+unit:
+  techniques:
+    - one test per acceptance criterion of the requirements the component meets
+    - boundary values at every range limit of every input (min, max, just outside)
+    - every error case of the acceptance criteria and every row of the design's outcome tables
+    - test doubles for every call that leaves the unit (provider, log receiver, clock, timers, waitUntil)
+    - security templates of the catalog at the trusted end of each boundary interface, marked @security
+    - start-up stop on a missing or invalid required environment variable, marked @env
+  pass_fail_criteria: every selected unit test passes; a failing test blocks the merge
+  entry_criteria:
+    - the detailed design of the component is merged
+    - the component's tests and stubs are in a test-only commit and fail on the stubs (red run)
+  exit_criteria:
+    - every unit test passes
+    - line coverage reaches the minimum below
+  infrastructure:
+    - Vitest 5.1.0 test runner on Node.js 24.22.3
+    - vi.fn and vi.spyOn for test doubles; no database, network, process or real clock
+    - '@vitest/coverage-v8 5.1.0 for coverage'
+    - react-dom/server renderToStaticMarkup for the frontend screens, in the Node environment (no DOM test environment in the stack)
+  selection: every unit test on every pull request
+  regression: all unit tests run again on every change
+  coverage: {metric: lines, minimum: 80}
+  suites:
+    unit:
+      tool: vitest
+      run: npm ci --no-audit --no-fund --silent && ./node_modules/.bin/vitest run --dir src --reporter=default --reporter=junit --outputFile.junit=reports/unit/junit.xml --coverage.enabled=true --coverage.provider=v8 --coverage.reporter=cobertura --coverage.reportOnFailure=true --coverage.reportsDirectory=reports/unit/coverage
+      results: reports/unit/junit.xml
+      coverage: reports/unit/coverage/cobertura-coverage.xml
+      test_files: ["**/*.test.ts", "**/*.test.tsx"]
+```
+
+## Assumptions of the unit tests
+
+Settled by the tester without asking (derive_unit_tests_plugin, *Ask*); the
+reviewer agent judges each one.
+
+- **Coverage** — line coverage, minimum 80 %, over `src/`. The Cobertura
+  report is written even when tests fail (`coverage.reportOnFailure`), so a
+  red run still leaves the coverage file the gates read.
+- **Time budget** — the default (120 s for the suite, 0.5 s per test); no
+  tighter budget was asked for.
+
+### token-issuer
+
+Tests in `src/token-issuer/`.
+
+- **Signatures.** Taken from the units' inputs and outputs, one module per
+  unit named after it: `guardTokenRequest({method, declaredBodyLength, body})`
+  → `{verdict, bodyBytesRead}`; `readIssuerConfig(env)` → a frozen
+  `{mode: 'ready', geminiApiKey, sessionStartWindowSeconds,
+  tokenExpirySeconds, loki}` or `{mode: 'unconfigured', reason, loki}`, the
+  reason naming the setting, never its value; `buildLiveConnectConstraints()`;
+  `geminiClientOptions(apiKey)` and `createGeminiTokenSource({authTokens,
+  now}).issue({sessionStartWindowSeconds, tokenExpirySeconds})` →
+  `{outcome, upstreamWaitMs}`; `buildTokenResponse(outcome, correlationId)` →
+  `{response, status}`; `createTokenLogSink({loki, destination, fetch, now,
+  timeLeftMs, abortAfter})` with `record({event, correlationId, outcome,
+  status, elapsedMs})` and `push()` → `{pushWaitMs}`; the composition root
+  `src/api/voice-token.ts` default-exports `{fetch(request)}`.
+- **Seams.** The handler is `handleVoiceTokenRequest(request, deps)` in
+  `src/token-issuer/voice-token-handler.ts`, returning `{response,
+  correlationId}`, with deps `{config, tokenSource, logSink, waitUntil,
+  newCorrelationId, now}`; the composition root
+  `src/api/voice-token.ts` (stage 6) wires the real adapters. Doubles replace
+  only what leaves the component: the Gemini `authTokens` port, the log sink,
+  `waitUntil`, the correlation id generator, the clock, the Loki `fetch`, the
+  standard-output destination, the time left before the deadline and the
+  abort timer. `token-request-guard` and `token-response` run for real inside
+  the handler tests.
+- **Guard.** A `Content-Length` that is not a number reaches the guard as
+  `NaN`; a negative declared length is refused; a first chunk above 65536
+  bytes is refused and nothing after it is read (D1).
+- **Gemini token source.** Windows just outside 1..86400 s are refused by the
+  unit as `failed` without calling Gemini; times are written with
+  `toISOString()`; the SDK's 5000 ms timeout surfaces as an error named
+  `AbortError` (to verify in integration, D4); a 429 is an `ApiError` with
+  `status: 429`.
+- **Constraints.** `llenar_campo` takes `campo` (enum of the nine field keys)
+  and `valor`, both required (frontend D1); only a non-blank base instruction
+  is checked, its wording being open (frontend D16). The declaration is the
+  frontend field-catalog's export `llenarCampoDeclaration`
+  (`src/frontend/field-catalog.ts`), carried unchanged and compared by deep
+  equality (D3); `valor`'s description lists every code of the four catalogs
+  (frontend D1).
+- **Loki settings.** Invalid means a push URL that is not `https://`, or a
+  blank user or token.
+- **Log sink.** An elapsed time outside 0..10000 ms is written without
+  `elapsed_ms`; a negative time left skips the push; a time left above
+  10000 ms is still bounded at 2000 ms. The literal `requirement`
+  (`REQ-0183`), `component` and `correlation_id` are checked on `.start`,
+  `.end` and `.error` alike. Each line reaches standard output
+  when recorded; Loki gets one push on `push()`; `pushWaitMs` is the time
+  the push took on the sink's clock.
+- **Handler.** A log sink that throws while recording never turns the answer
+  into an error (REQ-0087); a client-sent `X-Correlation-Id` is ignored (D6).
+- **Start-up stop.** Shown at the composition root: a required setting
+  missing or invalid at cold start gives 503 `voice_unavailable` and Gemini is
+  never called; the GoogleGenAI client and `waitUntil` are the only module
+  doubles.
+- **Measurements.** No requirement the component meets is measured by the
+  *unit* suite (REQ-0087 integration, REQ-0181 security): no measurement test.
+
+### lead-submitter
+
+Tests and stubs in `src/lead-submitter/`, one module per unit named after it.
+
+- **Signatures.** Taken from the units' inputs and outputs:
+  `guardLeadRequest({method, contentType, declaredBodyLength, body})` →
+  `{verdict, bodyBytesAccepted}`; `checkLeadBrief(json)` →
+  `{result, invalidFieldCount}`; `readSubmitterConfig(env)` → a frozen
+  `{mode: 'ready', webhookUrl, webhookSecret, loki}` or `{mode: 'unconfigured',
+  reason, loki}`, the reason naming the setting, never its value (as
+  token-issuer's); `neutralizeCellText(value)`; `classifyReceipt({status,
+  contentType, body})` → `{verdict, answerBytesRead}`;
+  `createLeadWebhookClient({fetch, abortAfter, now}).deliver(brief, webhookUrl,
+  webhookSecret)` → `{outcome, upstreamWaitMs, redirectsFollowed}`;
+  `buildLeadResponse(outcome, correlationId)` → `{response, status}`;
+  `createLeadLogSink({loki, destination, fetch, now, timeLeftMs, abortAfter})`
+  with `record({event, correlationId, outcome, status, upstreamStatus,
+  elapsedMs})` and `push()` → `{pushWaitMs}`; the composition root
+  `src/api/lead.ts` default-exports `{fetch(request)}`.
+- **Seams.** The handler is `handleLeadRequest(request, deps)` in
+  `src/lead-submitter/lead-handler.ts`, with deps `{config, webhookClient,
+  logSink, waitUntil, newCorrelationId, now}`. Doubles replace only what leaves
+  the component: the webhook client port (*fake lead webhook*), the log sink
+  (*in-memory log sink*), `waitUntil`, the correlation id generator and the
+  clock; inside the webhook client, the `fetch`, the 8000 ms abort signal and
+  the clock; inside the sink, Loki's `fetch`, standard output, the clock, the
+  time left and the abort timer. `lead-request-guard`, `lead-brief-schema` and
+  `lead-response` run for real in the handler tests; `cell-text-neutralizer`
+  and `receipt-classifier` run for real in the webhook client tests.
+- **Guard.** A `Content-Length` that is not a number reaches the guard as
+  `NaN`; a negative declared length is treated the same, `body_too_large`
+  without reading the body; JSON of any shape is accepted by the guard and
+  judged by the schema.
+- **Schema.** A catalog value must match exactly after trim; the order of
+  `fields` is not asserted; a payload that is not an object is invalid without
+  asserting which names it lists.
+- **Receipt classifier.** The `Content-Type` `text/html` is compared
+  case-insensitively and without parameters; the answer of a non-2xx is not
+  read (0 bytes); a JSON error is a top-level `ok: false` or `error` member
+  (D5); the bytes read stay at most 16384 even when one more byte had to be
+  seen to know the answer is longer.
+- **Webhook client.** Once the 8000 ms signal has fired, the outcome is
+  `timeout` whatever arrives after it; the signal also ends the reading of the
+  answer; the URL handed to `fetch` is compared as a string.
+- **Log sink.** An elapsed time outside 0..12000 ms is written without
+  `elapsed_ms`; a negative time left skips the push and reports
+  `pushWaitMs: 0`; a time left above 12000 ms is still bounded at 2000 ms;
+  `upstream_status` is written on `delivery_failed` only and only when a
+  status was observed (not `null`).
+- **Start-up stop.** Shown in `submitter-config` (mode `unconfigured`) and at
+  the composition root: a required setting missing or invalid at cold start
+  gives 503 `delivery_unavailable` and the webhook is never called; the global
+  `fetch` and `waitUntil` are the only doubles there.
+- **Cold-start cost.** The composition-root tests import the module graph once
+  in a `beforeAll`, outside every test, so the first test does not carry the
+  one-time transform and load of `src/api/lead.ts` and its dependencies against
+  the 0.5 s budget; each test still cold-starts a fresh instance
+  (`vi.resetModules()`).
+- **Field catalog.** D3 imports the nine names, the four catalogs and the
+  email regex from the frontend's `field-catalog` unit, module
+  `src/frontend/field-catalog.ts`; the schema tests hold the values literally,
+  from the design's table, so they do not depend on that module.
+- **Measurements.** No requirement the component meets is measured by the
+  *unit* suite (REQ-0076, REQ-0178 security; REQ-0078, REQ-0079, REQ-0180
+  integration): no measurement test.
+
+### frontend
+
+Tests and stubs in `src/frontend/`, one module per unit named after it.
+
+- **Field catalog location.** The design places it in the component's
+  folder, `src/frontend/field-catalog.ts`, plain data with no React or
+  browser import, so token-issuer and lead-submitter import the same module.
+- **Signatures.** Taken from the units' inputs and outputs. `fields`,
+  `EMAIL_PATTERN` and `llenarCampoDeclaration` (field-catalog; a definition is
+  `{key, kind, required, maxLength, options}`); `validateField(key, raw)` →
+  `{valid, value}` or `{valid: false, reason}`; `initialJourneyState()` and
+  `journeyReducer(state, event)`, with the `JourneyState`, `JourneyEvent` and
+  `VisitorAction` shapes the stub declares; `resolveVoiceProposal(state,
+  {id, campo, valor})`; `createLeadClient({fetch, timeoutSignal,
+  now}).send(brief)` → `{outcome, clientWaitMs}`; `createFlowTelemetry({faroUrl,
+  initializeFaro, randomUUID}).record(flow, phase, outcome?, attemptKey?)` and
+  `TBO_EVENT_NAMES`; `createAudioIo(browser, onChunk)` with `openMicrophone`,
+  `play`, `flush`, `stop`, and `createPcm16Chunker(onChunk)`;
+  `connectLiveChannel({credential, signal, onEvent, createClient})` → a
+  channel with `sendAudio`, `sendContext`, `sendToolResponse(id, result)`,
+  `close`; `createVoiceSession({getState, dispatch, flushSync, fetch,
+  openAudio, connect})` with `start(generation)`, `close(cause)`,
+  `decide(choice)`; `nextSelectView(view, input, optionCount)` and
+  `GlassSelect`; the screens `CaptureForm`, `CorrectionForm`, `BriefReview`
+  (`{state, fields, onAction}`) and `VoiceControl` (`{state, onAction}`);
+  `createCaptureController({createVoiceSession, leadClient, telemetry})` with
+  `getState`, `subscribe`, `dispatch`, `act`, and `CaptureApp({controller})`.
+- **Seams.** Doubles replace only what leaves the component or the unit: the
+  fetch to `/api/voice-token` and `/api/lead`, the 10 s signal, the clock,
+  Faro's `initializeFaro`, `crypto.randomUUID`, the browser's audio devices
+  (getUserMedia, AudioContext, the AudioWorklet node), the GoogleGenAI client
+  factory, react-dom's `flushSync`, and, for capture-app, voice-session,
+  lead-client and flow-telemetry. field-catalog, field-validator,
+  journey-reducer and voice-proposal-resolver run for real inside the units
+  that call them. The 15000 ms start bound is a `setTimeout` on the global
+  timer, faked with `vi.useFakeTimers`.
+- **No DOM.** The stack has no DOM test environment, so the screens are
+  presentational functions of their props, rendered with react-dom/server in a
+  probe that also keeps their element tree, whose handlers are called
+  directly. glass-select's keyboard and pointer rules are the pure
+  `nextSelectView`. Markers the tests read: each input's `name` is its field
+  key; the element holding a compact row's value carries `maxWidth: '55%'`
+  and `textOverflow: 'ellipsis'`; the orb's wrapper carries `data-orb`
+  (`listening`, `solving`); the mic button's `aria-label` contains
+  "micrófono"; the recoverable voice error carries `data-voice-error`; the
+  confirmation buttons carry `data-choice` (`accept`, `keep`); the result of
+  the last attempt carries `data-outcome`; the correction button's text
+  contains "corregir", the review button of correction-form "revis"; the busy
+  message contains a form of "ocupado". The rest of the copy stays open (D17).
+- **Journey reducer.** A closed voice generation is no longer current: its
+  late events are dropped. At the top of the generation and attempt ranges
+  (2^53 − 1) a new session or attempt is refused. Voice-applied values and
+  their confirmations follow D2, D3, D5 and D6 as the design assumes them.
+- **Validator.** The length limit applies to the trimmed value; a catalog
+  value is compared exactly.
+- **Lead client.** A status outside 100..599 is `failed`; only the named
+  fields of a 400 `invalid_brief` that are catalog keys are kept.
+- **Voice session.** Generations outside 1..2^53 − 1 are refused before the
+  microphone; the credential answer is classified as the design's table, any
+  other status or body `http_error`; `voice-closed` is dispatched before
+  `close()` returns; the session reports calls, answers, cancellations and
+  the beginning of a close as voice events (`voice-tool-call`,
+  `voice-tool-answered`, `voice-tool-cancelled`, `voice-closing`) for
+  capture-app's telemetry.
+- **Audio.** The worklet posts Float32Array frames at 16000 Hz mono;
+  NotAllowedError and SecurityError are a denial, any other failure an
+  unavailable microphone; PCM16 is `s < 0 ? s * 32768 : s * 32767`, clamped.
+- **Live channel.** connect rejects on a failed handshake; a session that
+  opens after its signal was aborted is closed at once.
+- **Telemetry.** An outcome outside the closed set of codes is left out of
+  the event, which is still sent. D14 (no automatic signal from the real
+  2.14.0 SDK) needs the SDK and is left to integration. The
+  `preguntas_proyecto` error `off_catalog` for a voice value (D13) is tested
+  in capture-app and voice-session: `voice-tool-call` carries `field`, the
+  call's `campo` when it is a string, and an error answer `invalid_value` to a
+  call on the active question's field records that error in place of `end`.
+- **Start-up stop.** The frontend reads no required variable; `VITE_FARO_URL`
+  is optional, and its missing or invalid cases are tested in flow-telemetry
+  without an `@env` marker.
+- **Measurements.** No requirement the component meets is measured by the
+  *unit* suite (REQ-0144, the REQ-016x..REQ-019x observability and reliability
+  rows: integration; the privacy rows: security): no measurement test.
+- **Dependencies.** The test files import `react` and `react-dom/server`,
+  which `package.json` lists at 18.3.1, as the stack does.
+- **Form.** The test files follow the stack's format check (Prettier,
+  `printWidth` 120, single quotes): an assertion too long for one line keeps
+  its checks and moves its parts into named locals.

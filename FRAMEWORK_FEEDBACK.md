@@ -71,6 +71,64 @@ than deleting one, so a missing answer stays visible.
 
 <!-- Newest first. -->
 
+### FB-15 — The JUnit reader cannot map a vitest result to its test file
+
+- **Date:** 2026-11-29
+- **Framework version:** v5.5.0 @ 43d3010a60514f35a61698f16400c6cc12aa9c81
+- **Status:** reported
+- **Issue:** https://github.com/alexxo/ASPICE_agent/issues/18
+
+**Impact on this product** — the last of token-issuer's four stage 5
+attempts was spent; escalated to the architect.
+
+**Workaround applied** — the architect added `vitest.config.ts` (junit
+reporter with `addFileAttribute: true`), committed with the dependencies in
+the unpushed branch's first commit. Remove the option's reliance once the
+reader maps a path classname.
+
+### FB-14 — The red run checks out a bare worktree, so a stack whose test runner lives in node_modules can never run it
+
+- **Date:** 2026-11-29
+- **Framework version:** v5.5.0 @ 43d3010a60514f35a61698f16400c6cc12aa9c81
+- **Status:** reported
+- **Issue:** https://github.com/alexxo/ASPICE_agent/issues/17
+
+**Impact on this product** — token-issuer is at its last stage 5 attempt;
+stage 5 cannot pass until the suite installs what it runs.
+
+**Workaround applied** — with the person's approval (2026-11-29):
+`package.json` and `package-lock.json` pin the unit suite's tools from the
+stack, and the unit suite's *run* in `docs/verification-plan.md` starts with
+`npm ci --no-audit --no-fund --silent &&`, so every red run installs what it
+runs. The unpushed branch `build/tbo-capture-unit` was rebuilt so token-issuer
+arrives in one test-only commit. Remove the `npm ci` prefix once the
+framework installs the stack's dependencies before a red run.
+
+### FB-13 — The tester session cannot find the requirement files it must test
+
+- **Date:** 2026-11-29
+- **Framework version:** v5.5.0 @ 43d3010a60514f35a61698f16400c6cc12aa9c81
+- **Status:** reported
+- **Issue:** https://github.com/alexxo/ASPICE_agent/issues/16
+
+**Impact on this product** — token-issuer's tests of REQ-0124, REQ-0133 and
+REQ-0161 rest on the design's summary, not the criteria; left for the
+reviewer agent to check.
+
+**Workaround applied** — none.
+
+### FB-12 — Unit test_files written from the repository root make every test invisible, and the findings never say so
+
+- **Date:** 2026-11-29
+- **Framework version:** v5.5.0 @ 43d3010a60514f35a61698f16400c6cc12aa9c81
+- **Status:** reported
+- **Issue:** https://github.com/alexxo/ASPICE_agent/issues/15
+
+**Impact on this product** — token-issuer spent 2 of its 4 attempts at
+stage 5; the plan's pattern is still wrong.
+
+**Workaround applied** — none.
+
 ### FB-11 — Security gate still passes a SARIF log with no runs, and a leak exit with zero results, as clean scans
 
 - **Date:** 2026-11-22

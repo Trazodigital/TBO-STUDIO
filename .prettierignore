@@ -1,0 +1,7 @@
+# Only the product's code is formatted; documents, rendered review pages and
+# framework files keep the form their tools write.
+/*
+!/src
+!/api
+!/*.config.ts
+!/*.config.js

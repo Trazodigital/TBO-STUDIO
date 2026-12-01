@@ -169,7 +169,7 @@ bytes and never meets the 413; a client that ignores those limits still
 meets it.
 
 D3 — assumed: the nine names, the four catalogs and the regex come from
-the frontend's `field-catalog` unit, module `src/shared/field-catalog.ts`,
+the frontend's `field-catalog` unit, module `src/frontend/field-catalog.ts`,
 which this unit imports; the values above are the same ones, from wishes.md
 (*Precisión del cliente para Correo*, *Preguntas de proyecto*). The
 per-field length limits of that module are the frontend's and are not
@@ -420,7 +420,7 @@ cold start and validation); set in the Vercel configuration at stage 6.
 | ADR-0014 | Loki push bounded by min(2000 ms, `getDeadline()`) | person, accepted |
 | D1 | The guard holds at most one chunk (≤ 65536 bytes) past the limit | assumed |
 | D2 | No per-field length limit beyond the body limit; the frontend's limits (ADR-0016) keep a valid brief under it | assumed |
-| D3 | Field catalog imported from `src/shared/field-catalog.ts` (frontend `field-catalog`) | assumed |
+| D3 | Field catalog imported from `src/frontend/field-catalog.ts` (frontend `field-catalog`) | assumed |
 | D4 | At most 3 redirects, `https:` only, host not pinned | assumed |
 | D5 | A JSON error is an object with `ok: false` or an `error` member | assumed, configuration review |
 | D6 | The webhook answer is read up to 16384 bytes; a longer 2xx is received | assumed |

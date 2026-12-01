@@ -162,7 +162,7 @@ leaked credential cannot open a session with another model or prompt
 
 D3 — assumed, partly open: the `llenar_campo` declaration (`campo`, an
 enum of the nine field keys, and `valor`, a string) comes from the
-frontend's `field-catalog` unit, module `src/shared/field-catalog.ts`, which
+frontend's `field-catalog` unit, module `src/frontend/field-catalog.ts`, which
 this unit imports and carries unchanged; the frontend validates every call
 against the same catalog (frontend D1). The wording of the base system
 instruction is still open (frontend D16). ⚠
@@ -208,7 +208,9 @@ message is never copied into the outcome, so the key can never travel in it.
 D4 — to verify in integration (architecture *Open items*): that 3.2.0 sends
 `POST /v1beta/auth_tokens` with this config against the real server, and that
 the token it returns works on a v1beta Live session. If v1alpha is required,
-a record superseding ADR-0002.
+a record superseding ADR-0002. Also to verify there: that the SDK reports
+its 5000 ms timeout as an `AbortError`, the only error gemini-token-source
+classifies as `timeout`.
 
 ```yaml unit
 id: token-response
@@ -308,7 +310,7 @@ cold start); set in the Vercel configuration at stage 6.
 | ADR-0011 | Loki push bounded by min(2000 ms, `getDeadline()`) | person, accepted |
 | D1 | The guard reads at most one chunk (≤ 65536 bytes) | assumed |
 | D2 | 86400 s sanity bound for both windows | assumed |
-| D3 | `llenar_campo` from `src/shared/field-catalog.ts`; the instruction's wording open (frontend D16) | open ⚠ |
+| D3 | `llenar_campo` from `src/frontend/field-catalog.ts`; the instruction's wording open (frontend D16) | open ⚠ |
 | D4 | v1beta `authTokens.create` behaviour on the real server | to verify in integration |
 | D5 | `maxDuration` 10 s | assumed |
 | D6 | `correlation_id` is created by the server and returned in `X-Correlation-Id`; a client-sent one is never accepted, since the body must be empty | assumed |
