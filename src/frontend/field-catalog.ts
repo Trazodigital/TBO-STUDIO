@@ -1,11 +1,8 @@
 // @unit[field-catalog] @sdoc[REQ-0052] @sdoc[REQ-0059] @sdoc[REQ-0039]
 // Defines the nine brief fields once — order, kind, required, length limits, the four code
 // catalogs with their Spanish labels, the email pattern and the llenar_campo declaration
-// (docs/design/frontend.md, field-catalog). Plain data: no React and no browser API.
-//
-// Assumption (coder): the design places this module at src/shared/field-catalog.ts so that
-// token-issuer and lead-submitter import it; a file there would lie outside every component's
-// folder (construct_units_skill R1, R4), so it stays here and the move is left to the design.
+// (docs/design/frontend.md, field-catalog). Plain data: no React and no browser API, so
+// token-issuer and lead-submitter import this same module (their D3).
 import { Type, type FunctionDeclaration } from '@google/genai';
 
 export type FieldKey =
