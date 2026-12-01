@@ -4,7 +4,8 @@
 // Fixed values, not settings: a leaked credential cannot open a session with
 // another model or prompt (threats token-request E, token-source E).
 
-import { Modality, Type } from '@google/genai';
+import { Modality } from '@google/genai';
+import { llenarCampoDeclaration } from '../frontend/field-catalog';
 
 export interface LiveConnectConstraints {
   model?: string;
@@ -17,15 +18,6 @@ export interface LiveConnectConstraints {
 }
 
 const MODEL = 'gemini-3.8-live';
-
-/**
- * Assumption (D3, open): the design takes the llenar_campo declaration from the
- * frontend's field-catalog at src/shared/field-catalog.ts, which does not exist yet
- * (the frontend's catalog is still a stub in src/frontend). Until it is built and
- * shared, the nine field keys are held here, in the frontend catalog's order
- * (frontend D1); they must be replaced by the import once the module exists.
- */
-const FIELD_KEYS = ['name', 'phone', 'company', 'email', 'projectType', 'budget', 'timeline', 'industry', 'message'];
 
 /**
  * Assumption (D3, frontend D16 open): the wording of the base system instruction is
@@ -41,24 +33,10 @@ export function buildLiveConnectConstraints(): LiveConnectConstraints {
     config: {
       responseModalities: [Modality.AUDIO],
       systemInstruction: BASE_SYSTEM_INSTRUCTION,
-      tools: [
-        {
-          functionDeclarations: [
-            {
-              name: 'llenar_campo',
-              description: 'Proposes a value for one field of the project brief.',
-              parameters: {
-                type: Type.OBJECT,
-                properties: {
-                  campo: { type: Type.STRING, enum: [...FIELD_KEYS] },
-                  valor: { type: Type.STRING },
-                },
-                required: ['campo', 'valor'],
-              },
-            },
-          ],
-        },
-      ],
+      // D3: the frontend field-catalog's declaration, carried unchanged, so the model is
+      // told the same field keys and codes the frontend validates every call against.
+      // The same object, only widened to the record type the constraints carry.
+      tools: [{ functionDeclarations: [llenarCampoDeclaration as Record<string, unknown>] }],
     },
   };
 }

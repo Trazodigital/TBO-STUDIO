@@ -101,7 +101,7 @@ function classifyToken(token: { name?: unknown } | null | undefined): IssuanceOu
 /** Each case apart, none guessed; the SDK's message is never copied, so the key cannot travel in it. */
 function classifyError(error: unknown): IssuanceOutcome {
   if (error instanceof ApiError && error.status === 429) return { kind: 'busy' };
-  // Assumption (D4, to verify in integration): the SDK's timeout surfaces as an AbortError.
+  // Assumption (D4, to verify in integration): the SDK reports its 5000 ms timeout as an AbortError.
   if (error instanceof Error && error.name === 'AbortError') return { kind: 'timeout' };
   return { kind: 'failed' };
 }
