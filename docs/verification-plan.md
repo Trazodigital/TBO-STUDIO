@@ -167,8 +167,9 @@ Tests and stubs in `src/lead-submitter/`, one module per unit named after it.
   one-time transform and load of `src/api/lead.ts` and its dependencies against
   the 0.5 s budget; each test still cold-starts a fresh instance
   (`vi.resetModules()`).
-- **Field catalog.** D3 imports the catalogs from the frontend's
-  `src/shared/field-catalog.ts`; the schema tests hold the values literally,
+- **Field catalog.** D3 imports the nine names, the four catalogs and the
+  email regex from the frontend's `field-catalog` unit, module
+  `src/frontend/field-catalog.ts`; the schema tests hold the values literally,
   from the design's table, so they do not depend on that module.
 - **Measurements.** No requirement the component meets is measured by the
   *unit* suite (REQ-0076, REQ-0178 security; REQ-0078, REQ-0079, REQ-0180
