@@ -44,4 +44,23 @@ describe('REQ-0036 — only a name update really applied clears its error', () =
       true,
     ]);
   });
+
+  it('error: an empty or space-only voice name proposal that gets refused leaves Requerido shown', async () => {
+    const world = open();
+    const session = await world.startVoice();
+    await world.visitor.continue();
+    const shown = world.page().includes('Requerido');
+    session.toolCall('call-spaces', 'name', '   ');
+    session.toolCall('call-empty', 'name', '');
+    await settle();
+    expect([shown, results(session), world.controller.getState().errors, world.page().includes('Requerido')]).toEqual([
+      true,
+      [
+        ['call-spaces', 'error'],
+        ['call-empty', 'error'],
+      ],
+      { name: 'required' },
+      true,
+    ]);
+  });
 });

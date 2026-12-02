@@ -24,7 +24,7 @@ describe('REQ-0041 — Continuar stores the whole normalized email', () => {
     ]);
   });
 
-  it('error: with the contact already stored, it keeps name, phone and company', async () => {
+  it('error case of REQ-0041, a successful Continuar: with the contact already stored, it keeps name, phone and company', async () => {
     const world = await atEmail();
     await world.visitor.fillEmail({ ...BRIEF, email: `   ${MIXED_CASE}  ` });
     const { values } = world.controller.getState();

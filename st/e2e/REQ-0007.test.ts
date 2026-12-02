@@ -11,9 +11,24 @@
  * - What the visitor is told is read on the page; a claim of a final storage or a completed
  *   follow-up would use words such as "completado", "guardado", "almacenado" or "registrado".
  *   The wording itself stays open (frontend design D17).
+ * - "Changing the configured receiver" is a cold start of the functions with another
+ *   LEAD_WEBHOOK_URL (test data, an Apps Script address of the same shape); the receiver there is
+ *   the fake webhook answering 204 (st/support/product.ts, webhookAnswers).
  */
 import { describe, expect, it } from 'vitest';
-import { atReview, BRIEF, settled, useProduct, WEBHOOK_URL, webhookPosts } from '../support/product';
+import {
+  atReview,
+  BRIEF,
+  openWorld,
+  settled,
+  startBackends,
+  useProduct,
+  WEBHOOK_URL,
+  webhookAnswers,
+  webhookPosts,
+} from '../support/product';
+
+const OTHER_RECEIVER = 'https://script.google.com/macros/s/st-other-deployment-not-real/exec';
 
 useProduct();
 
@@ -39,5 +54,17 @@ describe('REQ-0007 — the product routes requests to the configured commercial 
       world.page().includes('data-outcome="accepted"'),
       /complet|guardad|almacenad|registrad/i.test(world.page()),
     ]).toEqual(['review', false, false]);
+  });
+
+  it('happy: changing the configured receiver sends the next accepted request to the new receiver', async () => {
+    const world = await atReview(openWorld(await startBackends({ LEAD_WEBHOOK_URL: OTHER_RECEIVER })));
+    webhookAnswers(world, () => new Response(null, { status: 204 }), OTHER_RECEIVER);
+    await world.visitor.submit();
+    const state = await settled(world);
+    expect([state.mode, webhookPosts(world).map((call) => call.url), world.outside.unexpected]).toEqual([
+      'accepted',
+      [OTHER_RECEIVER],
+      [],
+    ]);
   });
 });

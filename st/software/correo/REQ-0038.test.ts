@@ -29,4 +29,15 @@ describe('REQ-0038 — Continuar requires an email not empty after trim()', () =
       false,
     ]);
   });
+
+  it('error: a one-character email "a" passes the empty check and gets Email inválido', async () => {
+    const world = await atEmail();
+    await world.visitor.fillEmail({ ...BRIEF, email: 'a' });
+    const page = world.page();
+    expect([world.controller.getState().errors, page.includes('Email inválido'), page.includes('Requerido')]).toEqual([
+      { email: 'invalid_email' },
+      true,
+      false,
+    ]);
+  });
 });

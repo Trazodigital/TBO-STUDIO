@@ -89,14 +89,18 @@ async function rejected() {
 const items = (world: World) => logItems(world, 'envio');
 
 describe('REQ-0178 — delivery events sent to Loki exclude personal content and secrets', () => {
-  it('happy: with decoy data, success, rejection and failure are recorded without it', { timeout: 40000 }, async () => {
-    const worlds = await deliveries();
-    const found = worlds.map((world) => measure(items(world), protectedValues(world)));
-    expect([worlds.map((world) => items(world).length > 0), found]).toEqual([
-      [true, true, false, true],
-      [0, 0, 0, 0],
-    ]);
-  });
+  it(
+    'happy: with decoy data, an accepted delivery, a webhook 5xx, an offline network and a timeout are recorded without it',
+    { timeout: 40000 },
+    async () => {
+      const worlds = await deliveries();
+      const found = worlds.map((world) => measure(items(world), protectedValues(world)));
+      expect([worlds.map((world) => items(world).length > 0), found]).toEqual([
+        [true, true, false, true],
+        [0, 0, 0, 0],
+      ]);
+    },
+  );
 
   it('error: the rejection event carries neither the email nor the message', async () => {
     const world = await rejected();

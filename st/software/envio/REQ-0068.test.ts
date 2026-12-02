@@ -12,9 +12,11 @@
  *   the same catalog before sending; the brief's email is made invalid in transit, as a client
  *   that skips the browser's validation would send it, and the real lead-submitter answers it
  *   (st/support/product.ts, openTampered).
+ * - The real lead-submitter answers no 499; an attempt that gets one is the browser's network
+ *   answering 499 for /api/lead (st/support/product.ts, openWith).
  */
 import { describe, expect, it } from 'vitest';
-import { atReview, leadCalls, openTampered, settled, useProduct } from '../../support/product';
+import { atReview, leadCalls, openTampered, openWith, settled, useProduct } from '../../support/product';
 
 useProduct();
 
@@ -35,6 +37,21 @@ describe('REQ-0068 — each attempt resolves one single delivery alternative', (
       'review',
       400,
       ['data-outcome="rejected"'],
+    ]);
+  });
+
+  it('error: an attempt that gets 499 shows no acceptance', async () => {
+    const world = await atReview(
+      openWith(async (path, request, forward) =>
+        path === '/api/lead' ? new Response(null, { status: 499 }) : forward(path, request),
+      ),
+    );
+    await world.visitor.submit();
+    const state = await settled(world);
+    expect([state.mode, leadCalls(world)[0]?.status, world.page().includes('data-outcome="accepted"')]).toEqual([
+      'review',
+      499,
+      false,
     ]);
   });
 });

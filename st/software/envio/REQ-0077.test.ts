@@ -13,6 +13,8 @@
  *   ends the wait. These tests wait for that bound in real time.
  * - A late answer is the answer of an attempt the client already gave up on (its 10 s bound
  *   passed), let through by the browser's network after the visitor confirmed a new attempt.
+ * - A late error is that answer turned into HTTP 500 by the browser's network (an error of the
+ *   earlier attempt) instead of the function's own answer.
  */
 import { describe, expect, it } from 'vitest';
 import { atReview, openWith, pause, settled, useProduct } from '../../support/product';
@@ -26,8 +28,11 @@ function deferred() {
   return { promise, resolve };
 }
 
-/** A visitor whose first attempt timed out, its answer held, and whose second attempt is pending. */
-async function retryWhileLate() {
+/**
+ * A visitor whose first attempt timed out, its answer held, and whose second attempt is pending. With
+ * `lateError`, the held first answer arrives as an HTTP 500.
+ */
+async function retryWhileLate(lateError = false) {
   const first = deferred();
   const second = deferred();
   let seen = 0;
@@ -35,7 +40,9 @@ async function retryWhileLate() {
     openWith(async (path, request, forward) => {
       if (path !== '/api/lead') return forward(path, request);
       seen += 1;
-      await (seen === 1 ? first.promise : second.promise);
+      const attempt = seen;
+      await (attempt === 1 ? first.promise : second.promise);
+      if (attempt === 1 && lateError) return new Response(JSON.stringify({ error: 'internal' }), { status: 500 });
       return forward(path, request);
     }),
   );
@@ -74,4 +81,23 @@ describe('REQ-0077 — a late answer does not replace the result of a new attemp
       true,
     ]);
   });
+
+  it(
+    'happy: a late error from an earlier attempt does not show an error for the new one',
+    { timeout: 30000 },
+    async () => {
+      const { world, second } = await retryWhileLate(true);
+      const during = world.controller.getState();
+      const page = world.page();
+      second.resolve();
+      const done = await settled(world);
+      expect([
+        during.mode,
+        during.pendingAttempt,
+        page.includes('data-outcome="failed"'),
+        done.mode,
+        done.attempt,
+      ]).toEqual(['submitting', 2, false, 'accepted', 2]);
+    },
+  );
 });

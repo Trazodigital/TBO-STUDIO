@@ -35,4 +35,28 @@ describe('REQ-0138 — the visitor can skip the four project questions', () => {
     const { values } = world.controller.getState();
     expect([position(world), values.projectType, values.budget]).toEqual(['message', 'other', 'quote']);
   });
+
+  it('error: skipping budget after answering projectType keeps the projectType answer', async () => {
+    const world = await atQuestions();
+    await world.visitor.choose('projectType', 'ecommerce');
+    await world.visitor.skip();
+    const { values } = world.controller.getState();
+    expect([position(world), values.projectType, values.budget]).toEqual([2, 'ecommerce', '']);
+  });
+
+  it('error: skipping industry after answering the first three keeps all three answers', async () => {
+    const world = await atQuestions();
+    await world.visitor.choose('projectType', 'webapp');
+    await world.visitor.choose('budget', 'lt10k');
+    await world.visitor.choose('timeline', 'urgent');
+    await world.visitor.skip();
+    const { values } = world.controller.getState();
+    expect([position(world), values.projectType, values.budget, values.timeline, values.industry]).toEqual([
+      'message',
+      'webapp',
+      'lt10k',
+      'urgent',
+      '',
+    ]);
+  });
 });

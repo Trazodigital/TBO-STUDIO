@@ -36,4 +36,18 @@ describe('REQ-0032 — Continuar stores the normalized contact data', () => {
     const { step, values } = world.controller.getState();
     expect([step, values.name, values.phone, values.company]).toEqual(['email', BRIEF.name, '', '']);
   });
+
+  it('happy: trimming keeps the inner spaces, so "Ana  María" is saved unchanged', async () => {
+    const world = open();
+    await world.visitor.fillContact({ ...BRIEF, name: ' Ana  María ' });
+    const { step, values } = world.controller.getState();
+    expect([step, values.name]).toEqual(['email', 'Ana  María']);
+  });
+
+  it('error: a phone and a company left empty are saved as empty strings', async () => {
+    const world = open();
+    await world.visitor.fillContact({ ...BRIEF, phone: '', company: '' });
+    const { step, values } = world.controller.getState();
+    expect([step, values.name, values.phone, values.company]).toEqual(['email', BRIEF.name, '', '']);
+  });
 });

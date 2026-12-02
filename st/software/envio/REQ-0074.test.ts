@@ -10,6 +10,8 @@
  * Assumptions (the bridge tester's, judged by the reviewer):
  * - The webhook answering "HTTP 2xx, even without a body" is the fake lead webhook answering
  *   204 with no body, in place of its usual receipt (st/support/product.ts, webhookAnswers).
+ * - An unreachable webhook is one whose connection is refused: the webhook's fetch rejecting with
+ *   a TypeError, as Node's fetch does (webhookAnswers throwing).
  */
 import { describe, expect, it } from 'vitest';
 import { atReview, leadCalls, settled, useProduct, webhookAnswers, webhookPosts } from '../../support/product';
@@ -40,5 +42,20 @@ describe('REQ-0074 — acceptance requires the integration to confirm receipt', 
       'review',
       false,
     ]);
+  });
+
+  it('error: an unreachable webhook gives no acceptance for that attempt', async () => {
+    const world = await atReview();
+    webhookAnswers(world, () => {
+      throw new TypeError('fetch failed: connect ECONNREFUSED');
+    });
+    await world.visitor.submit();
+    const state = await settled(world);
+    expect([
+      webhookPosts(world).length,
+      leadCalls(world)[0]?.status,
+      state.mode,
+      world.page().includes('data-outcome="accepted"'),
+    ]).toEqual([1, 502, 'review', false]);
   });
 });

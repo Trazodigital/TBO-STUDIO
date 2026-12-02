@@ -31,4 +31,15 @@ describe('REQ-0053 — the questions follow the agreed project order', () => {
     await world.visitor.answerQuestions({ ...BRIEF, industry: '' });
     expect([position(world), world.page().includes('name="message"')]).toEqual(['message', true]);
   });
+
+  it('happy: skipping every question still shows them in the order projectType, budget, timeline, industry, message', async () => {
+    const world = await atQuestions();
+    const seen = [world.page().match(/data-field="(\w+)"/)?.[1]];
+    for (let skipped = 0; skipped < 3; skipped += 1) {
+      await world.visitor.skip();
+      seen.push(world.page().match(/data-field="(\w+)"/)?.[1]);
+    }
+    await world.visitor.skip();
+    expect([...seen, position(world)]).toEqual(['projectType', 'budget', 'timeline', 'industry', 'message']);
+  });
 });

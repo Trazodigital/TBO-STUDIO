@@ -26,4 +26,20 @@ describe('REQ-0031 — Continuar refuses a name empty after trim()', () => {
     expect([world.controller.getState().step, page.includes('Requerido')]).toEqual(['contact', true]);
     expect([page.includes(`value="${BRIEF.phone}"`), page.includes(`value="${BRIEF.company}"`)]).toEqual([true, true]);
   });
+
+  it('error: a name of only tabs or line breaks is rejected like an empty one', async () => {
+    const world = open();
+    await world.visitor.fillContact({ ...BRIEF, name: '\t\n\t\r\n' });
+    expect([
+      world.controller.getState().step,
+      world.controller.getState().errors,
+      world.page().includes('Requerido'),
+    ]).toEqual(['contact', { name: 'required' }, true]);
+  });
+
+  it('error: a one-character name such as " a " passes the empty check and advances', async () => {
+    const world = open();
+    await world.visitor.fillContact({ ...BRIEF, name: ' a ' });
+    expect([world.controller.getState().step, world.controller.getState().errors]).toEqual(['email', {}]);
+  });
 });

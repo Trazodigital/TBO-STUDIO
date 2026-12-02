@@ -35,4 +35,10 @@ describe('REQ-0145 — the server validates the email before the delivery', () =
     const response = await post(world, '/api/lead', { ...BRIEF, email: '  persona@gmail.com ' });
     expect([response.status, webhookPosts(world).length]).toEqual([202, 1]);
   });
+
+  it('happy: a payload whose trimmed email is empty is rejected with 4xx, and no webhook is called', async () => {
+    const world = open();
+    const response = await post(world, '/api/lead', { ...BRIEF, email: '   ' });
+    expect([response.status >= 400 && response.status <= 499, world.outside.webhook.calls]).toEqual([true, []]);
+  });
 });

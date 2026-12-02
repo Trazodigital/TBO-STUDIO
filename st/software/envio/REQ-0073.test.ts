@@ -17,9 +17,12 @@
  * - What the visitor is told after the local wait ends is read on the page: the result of the
  *   attempt must not state that the request was cancelled or not received; the wording itself
  *   stays open (frontend design D17).
+ * - "Just before 10 s" is a reply the browser's network holds until 9000 ms after the
+ *   confirmation, 500 ms inside the client's own 9.5 s bound (frontend design, lead-client), in
+ *   real time: fake timers do not reach the bound's AbortSignal.timeout.
  */
 import { describe, expect, it } from 'vitest';
-import { atReview, openSilentLead, settled, useProduct, webhookPosts } from '../../support/product';
+import { atReview, openSilentLead, openWith, pause, settled, useProduct, webhookPosts } from '../../support/product';
 
 useProduct();
 
@@ -53,4 +56,26 @@ describe('REQ-0073 — the local timeout does not prove the remote delivery abse
       ]).toEqual([2, [true, true]]);
     },
   );
+
+  it('happy: a reply arriving just before 10 s is handled as a reply, not a timeout', { timeout: 30000 }, async () => {
+    let confirmedAt = 0;
+    const world = await atReview(
+      openWith(async (path, request, forward) => {
+        if (path !== '/api/lead') return forward(path, request);
+        const answer = await forward(path, request);
+        await pause(Math.max(0, 9000 - (performance.now() - confirmedAt)));
+        return answer;
+      }),
+    );
+    confirmedAt = performance.now();
+    await world.visitor.submit();
+    const state = await settled(world, 12000);
+    const waited = performance.now() - confirmedAt;
+    expect([state.lastOutcome, webhookPosts(world).length, waited > 8900, waited < 9500]).toEqual([
+      { kind: 'accepted' },
+      1,
+      true,
+      true,
+    ]);
+  });
 });

@@ -6,6 +6,12 @@
  * Reaches the software only from outside (st/support/product.ts): the visitor and the browser
  * at capture, the two functions over their HTTP interfaces, and Gemini, the lead webhook, Loki and
  * Faro as the doubles the architecture declares.
+ *
+ * Assumptions (the bridge tester's, judged by the reviewer):
+ * - "Se consulta esta vista macro" is read as behaviour only: the integrated journey, run, makes no
+ *   attempt beyond those of its subflows. Whether the overview diagram draws extra attempts is a
+ *   property of the documentation (docs/diagrams), not of the software, so no software test
+ *   checks it.
  */
 import { describe, expect, it } from 'vitest';
 import { BRIEF, leadCalls, open, settle, settled, useProduct, webhookPosts, type World } from '../../support/product';
@@ -57,6 +63,30 @@ describe('REQ-0121 — the integrated journey keeps the rules of its subflows', 
       ['POST /api/voice-token', 'POST /api/lead'],
       1,
       1,
+    ]);
+  });
+
+  it('happy: a full inquiry adds no extra check, so "persona@gmail.com" and skipped optionals still pass', async () => {
+    const world = open();
+    const brief = {
+      ...BRIEF,
+      phone: '',
+      company: '',
+      email: 'persona@gmail.com',
+      projectType: '',
+      budget: '',
+      timeline: '',
+      industry: '',
+      message: '',
+    };
+    await world.visitor.captureAll(brief);
+    await world.visitor.review();
+    await world.visitor.submit();
+    const state = await settled(world);
+    expect([state.mode, leadCalls(world)[0]?.status, JSON.parse(leadCalls(world)[0]?.body ?? '{}')]).toEqual([
+      'accepted',
+      202,
+      brief,
     ]);
   });
 });

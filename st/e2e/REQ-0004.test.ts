@@ -36,4 +36,13 @@ describe('REQ-0004 — the voice session exchanges field proposals with the brow
     await settle();
     expect([world.controller.getState().values, results(session)]).toEqual([before, [['call-unknown', 'error']]]);
   });
+
+  it('error: a llenar_campo with an empty field name leaves every form value unchanged', async () => {
+    const world = open();
+    const session = await world.startVoice();
+    const before = world.controller.getState().values;
+    session.toolCall('call-empty', '', 'López');
+    await settle();
+    expect([world.controller.getState().values, results(session)]).toEqual([before, [['call-empty', 'error']]]);
+  });
 });

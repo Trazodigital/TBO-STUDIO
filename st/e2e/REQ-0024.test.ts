@@ -12,6 +12,10 @@
  *   voice-session-channel, lead-submission-api, lead-destination, structured-log-sink and
  *   browser-telemetry-sink; each is seen connected when the outside actor behind it receives
  *   the product's call.
+ * - A port left without its adapter is lead-destination with no LEAD_WEBHOOK_URL at cold start.
+ *   "Reported as incomplete" is seen from outside: lead-submitter answers 503 delivery_unavailable
+ *   and never calls the webhook (its one cold-start log line goes through pino straight to the
+ *   process's standard output, which the world does not capture).
  */
 import { describe, expect, it } from 'vitest';
 import {
@@ -19,8 +23,10 @@ import {
   BRIEF,
   leadCalls,
   open,
+  openWorld,
   settle,
   settled,
+  startBackends,
   tokenCalls,
   useProduct,
   WEBHOOK_ECHO_URL,
@@ -62,5 +68,14 @@ describe('REQ-0024 — the configuration connects the dependencies without a com
       world.outside.webhook.calls.map((call) => new URL(call.url).host),
       world.outside.unexpected,
     ]).toEqual([['/api/lead'], [new URL(WEBHOOK_URL).host, new URL(WEBHOOK_ECHO_URL).host], []]);
+  });
+
+  it('error: with a port left without its adapter, the configuration is reported as incomplete rather than running with six', async () => {
+    const world = await atReview(openWorld(await startBackends({ LEAD_WEBHOOK_URL: undefined })));
+    await world.visitor.submit();
+    const state = await settled(world);
+    expect([leadCalls(world)[0]?.status, leadCalls(world)[0]?.answer, world.outside.webhook.calls, state.mode]).toEqual(
+      [503, { error: 'delivery_unavailable' }, [], 'review'],
+    );
   });
 });

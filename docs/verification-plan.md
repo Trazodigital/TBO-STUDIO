@@ -114,7 +114,7 @@ software:
   techniques:
     - one test file per software-level requirement (st/software/<requirement file>/REQ-XXXX.test.ts), marked @sdoc, with one test per acceptance criterion - happy, edge and error - and each criterion tested once
     - one end-to-end test file per system-level requirement (st/e2e/REQ-XXXX.test.ts), marked @sdoc, one test per acceptance criterion
-    - every test reaches the integrated product from outside only - the visitor and the browser at capture, /api/voice-token and /api/lead over HTTP, and Gemini, the lead webhook, Loki and Faro as the doubles the architecture declares (st/support/product.ts, reusing it/support/world.ts unchanged)
+    - every test reaches the integrated product from outside - the visitor and the browser at capture, /api/voice-token and /api/lead over HTTP, and Gemini, the lead webhook, Loki and Faro as the doubles the architecture declares (st/support/product.ts, reusing it/support/world.ts unchanged) - with one exception, the option selector, since the stack has no DOM - operateSelector imports the selector's own rule nextSelectView (src/frontend/glass-select) and computes the selector's view itself, so the tests of REQ-0047, REQ-0048, REQ-0051 and the first two of REQ-0056 check that unit rule (also covered by src/frontend/glass-select.test.ts), not the selector the page renders; the options, order and highlight the page's own selector renders (REQ-0052, REQ-0056) are read through livePage, which evaluates the page's component tree (CaptureApp, as src/main.tsx mounts it) with a minimal hooks dispatcher in place of react-dom
     - per security requirement measured by the security suite, a test file (st/security/REQ-XXXX.test.ts) that runs the flow's acceptance cases with decoy data and counts every protected value found in the telemetry items the receivers got, written as measurements.v1 in the threshold's unit, filtraciones
     - per observability requirement, one alert-rule definition per watched_by entry under observability/, marked @sdoc, in the Grafana Loki ruler format
     - constraint requirements (REQ-0027, REQ-0028, REQ-0029) need no software test
@@ -491,7 +491,20 @@ in its header.
 - **Selector keyboard.** With no DOM, the keyboard rules of the option
   selector (REQ-0047, REQ-0048, REQ-0051, REQ-0056) are driven through the
   selector's exported `nextSelectView`, and the chosen code is then given to
-  the controller as the screen would (`operateSelector`).
+  the controller as the screen would (`operateSelector`). Those tests check
+  the unit rule, not the selector the page renders: the exception to "from
+  outside" the technique names.
+- **The page's own selector.** The options each question offers and their
+  order (REQ-0052) and the reset of the highlight on the next question
+  (REQ-0056) are read from the page's own selector: `livePage` evaluates the
+  page's component tree (`CaptureApp` over the world's controller, as
+  `src/main.tsx` mounts it) with a minimal hooks dispatcher in place of
+  react-dom; a component keeps its state while its type and key stay at the
+  same place, as React does, and effects do not run. A test calls the
+  handlers the page renders (the trigger's click, its keys, the skip button)
+  and renders again. Real DOM focus, layout and the native keyboard are not
+  exercised. The order REQ-0052 lists each catalog in is taken as the order
+  the selector shows.
 - **State read through the controller.** Where the page cannot show a fact
   (the pending attempt, the voice generation, a pending conflict), the test
   reads the journey state the controller exposes, never a unit.
@@ -539,6 +552,40 @@ in its header.
 - **Test data, not expectations.** The brief, the decoy values, the keys and
   the credential windows (300 s and 900 s in REQ-0086) are test data nobody
   gave; no expected value rests on them beyond what they are.
+- **Long waits.** A wait that only has to be long (the brief left open
+  60 s, REQ-0001; 60 s after a 202, REQ-0075; 60 s after a failed attempt,
+  REQ-0143) runs on fake timers (`fastForward`), which drive every timer and
+  clock of the page and the functions. The lead client's 9.5 s bound is an
+  `AbortSignal.timeout`, on Node's own timers that fake timers do not reach,
+  so once an attempt exists its first 9.6 s pass in real time.
+- **Just under the bound.** A reply "just under 10 s" (REQ-0023, REQ-0073) is
+  one the browser's network holds until 9000 ms after the confirmation, 500 ms
+  inside the client's 9.5 s bound, in real time.
+- **Receiver doubles.** The webhook's 2xx boundary is tried with 299 and 300,
+  its 5xx with 503 and 599, all with no body; an unreachable webhook is its
+  connection refused (a `TypeError` from fetch); another configured receiver
+  is a cold start with another `LEAD_WEBHOOK_URL` of the same shape; a port
+  left without its adapter is a cold start with no `LEAD_WEBHOOK_URL`, seen
+  as lead-submitter answering 503 `delivery_unavailable` without calling the
+  webhook (its cold-start log line goes through pino straight to the
+  process's standard output, which the world does not capture). A 499 at the
+  browser is the browser's network answering it. An unreachable token
+  provider is the fake token source never answering (the SDK's 5 s timeout).
+- **Microphone.** A dismissed permission prompt is getUserMedia rejecting
+  with a `NotAllowedError` "Permission dismissed".
+- **Technical failure in capture.** The voice channel dropping (code 1011);
+  its error event is selected by name, `tbo.voz_cierre.error`.
+- **Email row layout.** Whether an email fits in 55 % of the row, and so
+  whether the ellipsis is drawn, is the browser's layout and cannot be
+  measured without one. REQ-0044's tests read the markup: every email, short
+  or long, is written whole into a value box limited to 55 % that hides its
+  overflow without wrapping and marks it with an ellipsis; the product never
+  cuts the text itself.
+- **The macro view (REQ-0121).** "Se consulta esta vista macro" is read as
+  behaviour only: the journey, run, makes no attempt beyond its subflows'.
+  Whether the overview diagram draws extra attempts is a property of the
+  documentation, not of the software, and no software test checks it.
 - **Time budget.** The framework's default, 600 s for the software suite
-  (measured with `npm ci`); the longest tests wait for real timers (9.5 s and
-  8 s) in files that run in parallel.
+  (measured with `npm ci`); the longest tests wait for real timers (9.5 s,
+  9.6 s, 9 s, 8 s and 5 s) in files that run in parallel, and the 60 s waits
+  pass on fake timers.

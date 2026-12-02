@@ -37,4 +37,12 @@ describe('REQ-0153 — the interface normalizes text accepted by voice', () => {
     await settle();
     expect([world.controller.getState().values.name, results(session)]).toEqual(['', [['call-name', 'error']]]);
   });
+
+  it('error: a voice name that is an empty string is rejected', async () => {
+    const world = open();
+    const session = await world.startVoice();
+    session.toolCall('call-name', 'name', '');
+    await settle();
+    expect([world.controller.getState().values.name, results(session)]).toEqual(['', [['call-name', 'error']]]);
+  });
 });

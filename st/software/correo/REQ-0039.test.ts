@@ -33,4 +33,24 @@ describe('REQ-0039 — Continuar refuses an email off the agreed expression', ()
       false,
     ]);
   });
+
+  it('happy: "@b.c", "a@b." and "a@@b.c" show Email inválido at the email step without moving on', async () => {
+    const shown: [string, string, boolean][] = [];
+    for (const email of ['@b.c', 'a@b.', 'a@@b.c']) {
+      const world = await atEmail();
+      await world.visitor.fillEmail({ ...BRIEF, email });
+      shown.push([email, world.controller.getState().step, world.page().includes('Email inválido')]);
+    }
+    expect(shown).toEqual([
+      ['@b.c', 'email', true],
+      ['a@b.', 'email', true],
+      ['a@@b.c', 'email', true],
+    ]);
+  });
+
+  it('happy: the shortest valid shape, "a@b.c", is accepted', async () => {
+    const world = await atEmail();
+    await world.visitor.fillEmail({ ...BRIEF, email: 'a@b.c' });
+    expect([world.controller.getState().step, world.controller.getState().values.email]).toEqual(['question', 'a@b.c']);
+  });
 });

@@ -7,7 +7,16 @@
  * architecture as the double it declares — the visitor and the browser's microphone and speakers
  * (capture), Gemini Live (voice-channel), the Gemini token source (token-source), the lead webhook
  * (validated-delivery), Loki (token-logs, lead-logs) and the Faro collector (browser-events). A test
- * acts and observes only there; it never calls a unit or reads a module of the product.
+ * acts and observes only there, with two exceptions, both for the option selector and forced by the
+ * stack having no DOM:
+ * - operateSelector imports the option selector's own rule, nextSelectView (src/frontend/glass-select),
+ *   and computes the selector's view itself; the tests that use it (REQ-0047, REQ-0048, REQ-0051 and
+ *   the first two of REQ-0056) check that unit rule, already covered by src/frontend/glass-select.test.ts,
+ *   not the selector the page renders.
+ * - livePage evaluates the page's own component tree (CaptureApp, the component src/main.tsx
+ *   mounts) with a minimal hooks dispatcher in place of react-dom, so a test can press the page's own
+ *   selector and read the options, order and highlight it renders (REQ-0052, REQ-0056).
+ * Apart from these, a test never calls a unit or reads a module of the product.
  *
  * Assumptions (the bridge tester's, judged by the reviewer):
  * - The software runs in the Node test environment the stack provides (Vitest; no DOM): what the
@@ -18,7 +27,10 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import * as React from 'react';
+import { createElement, Fragment, type ReactElement } from 'react';
 import { afterEach, beforeAll, vi } from 'vitest';
+import { CaptureApp } from '../../src/frontend/capture-app';
 import { nextSelectView, type SelectInput, type SelectView } from '../../src/frontend/glass-select';
 import type { JourneyState } from '../../src/frontend/journey-reducer';
 import {
@@ -181,12 +193,16 @@ export const openSilentLead = (options: { processing?: boolean; answered?: numbe
 export const openSilentIssuer = () =>
   openWith((path, request, forward) => (path === '/api/voice-token' ? never<Response>() : forward(path, request)));
 
-/** The webhook answering each delivery with `answer` (e.g. a 2xx without a body) in place of the world's receipt. */
-export function webhookAnswers(world: World, answer: () => Response): void {
+/**
+ * The webhook answering each delivery with `answer` (e.g. a 2xx without a body, or a refused connection
+ * when it throws) in place of the world's receipt; `at` is the receiver's address (the configured one by
+ * default).
+ */
+export function webhookAnswers(world: World, answer: () => Response, at: string = WEBHOOK_URL): void {
   const inner = globalThis.fetch;
   vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
     const url = input instanceof Request ? input.url : String(input);
-    if (url !== WEBHOOK_URL) return inner(input, init);
+    if (url !== at) return inner(input, init);
     world.outside.webhook.calls.push({ url, method: init?.method ?? 'GET', body: String(init?.body ?? '') });
     return answer();
   });
@@ -224,6 +240,153 @@ export function holdSetup(world: World) {
     return client;
   };
   return { release: () => held.splice(0).forEach((send) => send()) };
+}
+
+/**
+ * Lets `ms` of time pass on fake timers: every setTimeout, setInterval and clock of the page and the
+ * functions runs as if that time had passed. AbortSignal.timeout (the lead client's 9.5 s bound, the
+ * webhook client's 8 s) runs on Node's own timers, which fake timers do not reach.
+ */
+export async function fastForward(ms: number): Promise<void> {
+  vi.useFakeTimers();
+  try {
+    await vi.advanceTimersByTimeAsync(ms);
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
+/** One host element of the page, as the product's components render it now, with its handlers. */
+export interface PageNode {
+  readonly type: string;
+  readonly props: Readonly<Record<string, unknown>>;
+  readonly children: readonly (PageNode | string)[];
+}
+
+/** Every element of the tree that satisfies `predicate`, in document order. */
+export const findAll = (nodes: readonly (PageNode | string)[], predicate: (node: PageNode) => boolean): PageNode[] =>
+  nodes.flatMap((node) =>
+    typeof node === 'string' ? [] : [...(predicate(node) ? [node] : []), ...findAll(node.children, predicate)],
+  );
+
+/** The text an element shows. */
+export const textOf = (node: PageNode | string): string =>
+  typeof node === 'string' ? node : node.children.map(textOf).join('');
+
+type Dispatcher = Record<string, (...args: never[]) => unknown>;
+
+const DISPATCHER = (
+  React as unknown as {
+    __SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED: { ReactCurrentDispatcher: { current: unknown } };
+  }
+).__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED.ReactCurrentDispatcher;
+
+const FORWARD_REF = Symbol.for('react.forward_ref');
+const MEMO = Symbol.for('react.memo');
+
+/**
+ * The page as the visitor's browser holds it between events: the product's own component tree
+ * (CaptureApp over the world's controller, as src/main.tsx mounts it), evaluated with a minimal hooks
+ * dispatcher in place of react-dom, which needs a DOM the stack has not. Each component keeps its
+ * state while its type and key stay at the same place, and loses it when they change, as React does;
+ * effects do not run. `render()` gives the host elements with their real handlers, so a test acts on
+ * the page by calling them (`onClick`, `onKeyDown`) and renders again.
+ */
+export function livePage(world: World) {
+  const states = new Map<string, { value: unknown }[]>();
+  let rendered = new Set<string>();
+  let ids = 0;
+
+  function call(path: string, component: (props: unknown) => unknown, props: unknown): unknown {
+    rendered.add(path);
+    const slots = states.get(path) ?? [];
+    states.set(path, slots);
+    let index = 0;
+    const slot = (initial: () => unknown) => {
+      const at = index++;
+      slots[at] ??= { value: initial() };
+      return slots[at];
+    };
+    const setter = (held: { value: unknown }) => (next: unknown) => {
+      held.value = typeof next === 'function' ? (next as (value: unknown) => unknown)(held.value) : next;
+    };
+    const dispatcher: Dispatcher = {
+      useState: ((initial: unknown) => {
+        const held = slot(() => (typeof initial === 'function' ? (initial as () => unknown)() : initial));
+        return [held.value, setter(held)];
+      }) as never,
+      useReducer: ((
+        reducer: (state: unknown, action: unknown) => unknown,
+        arg: unknown,
+        init?: (arg: unknown) => unknown,
+      ) => {
+        const held = slot(() => (init ? init(arg) : arg));
+        return [held.value, (action: unknown) => void (held.value = reducer(held.value, action))];
+      }) as never,
+      useRef: ((initial: unknown) => slot(() => ({ current: initial })).value) as never,
+      useEffect: (() => void slot(() => null)) as never,
+      useLayoutEffect: (() => void slot(() => null)) as never,
+      useInsertionEffect: (() => void slot(() => null)) as never,
+      useImperativeHandle: (() => void slot(() => null)) as never,
+      useCallback: ((callback: unknown) => callback) as never,
+      useMemo: ((make: () => unknown) => make()) as never,
+      useContext: ((context: { _currentValue: unknown }) => context._currentValue) as never,
+      useId: (() => slot(() => `:page${(ids += 1)}:`).value) as never,
+      useSyncExternalStore: ((_subscribe: unknown, getSnapshot: () => unknown) => getSnapshot()) as never,
+      useDebugValue: (() => undefined) as never,
+      useTransition: (() => [false, (work: () => void) => work()]) as never,
+      useDeferredValue: ((value: unknown) => value) as never,
+    };
+    const previous = DISPATCHER.current;
+    DISPATCHER.current = dispatcher;
+    try {
+      return component(props);
+    } finally {
+      DISPATCHER.current = previous;
+    }
+  }
+
+  function evaluate(node: unknown, path: string): (PageNode | string)[] {
+    if (node === null || node === undefined || typeof node === 'boolean') return [];
+    if (typeof node === 'string' || typeof node === 'number') return [String(node)];
+    if (Array.isArray(node)) return node.flatMap((child, index) => evaluate(child, `${path}[${index}]`));
+    const element = node as ReactElement & { ref?: unknown };
+    const type = element.type as unknown;
+    const props = element.props as Record<string, unknown>;
+    const here = `${path}/${element.key ?? ''}`;
+    if (typeof type === 'string') {
+      return [{ type, props, children: evaluate(props.children, `${here}${type}`) }];
+    }
+    if (type === Fragment) return evaluate(props.children, here);
+    if (typeof type === 'function') {
+      if ((type as { prototype?: { isReactComponent?: unknown } }).prototype?.isReactComponent) {
+        throw new Error(`livePage: class component ${type.name} is not supported`);
+      }
+      const at = `${here}${type.name}`;
+      return evaluate(call(at, type as (props: unknown) => unknown, props), at);
+    }
+    const special = type as { $$typeof?: symbol; render?: (props: unknown, ref: unknown) => unknown; type?: unknown };
+    if (special.$$typeof === FORWARD_REF && special.render) {
+      const render = special.render;
+      const at = `${here}forwardRef`;
+      return evaluate(
+        call(at, (inner) => render(inner, element.ref ?? null), props),
+        at,
+      );
+    }
+    if (special.$$typeof === MEMO) return evaluate({ ...element, type: special.type }, path);
+    throw new Error('livePage: unsupported element type');
+  }
+
+  return {
+    /** The page now: the host elements the product's components render, with their handlers. */
+    render(): (PageNode | string)[] {
+      rendered = new Set();
+      const tree = evaluate(createElement(CaptureApp, { controller: world.controller }), '');
+      for (const path of [...states.keys()]) if (!rendered.has(path)) states.delete(path); // unmounted
+      return tree;
+    },
+  };
 }
 
 /** The approved catalogs of the project questions, in the order REQ-0052 lists them. */

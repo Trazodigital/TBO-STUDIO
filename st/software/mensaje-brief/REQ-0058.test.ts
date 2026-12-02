@@ -29,4 +29,19 @@ describe('REQ-0058 — Continuar stores the trimmed message before the review', 
     await world.visitor.review();
     expect([world.controller.getState().mode, world.controller.getState().values.message]).toEqual(['review', '']);
   });
+
+  it('happy: pressing Continuar with an empty message saves an empty string', async () => {
+    const world = await atMessage(open(), { ...BRIEF, message: '' });
+    await world.visitor.review();
+    expect([world.controller.getState().mode, world.controller.getState().values.message]).toEqual(['review', '']);
+  });
+
+  it('happy: line breaks inside the message are kept after trimming', async () => {
+    const world = await atMessage(open(), { ...BRIEF, message: '\n  Primera línea.\nSegunda línea.\n\nTercera.  \n' });
+    await world.visitor.review();
+    expect([world.controller.getState().mode, world.controller.getState().values.message]).toEqual([
+      'review',
+      'Primera línea.\nSegunda línea.\n\nTercera.',
+    ]);
+  });
 });

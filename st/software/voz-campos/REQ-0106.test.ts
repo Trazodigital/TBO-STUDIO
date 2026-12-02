@@ -41,4 +41,13 @@ describe('REQ-0106 — catalog proposals use the approved codes', () => {
       ['error', 'error', 'error'],
     ]);
   });
+
+  it('error: a near variant such as "e-commerce" is not mapped to "ecommerce" or to "retail"', async () => {
+    const world = await atQuestions();
+    const session = await world.startVoice();
+    session.toolCall('call-near', 'projectType', 'e-commerce');
+    await settle();
+    const { values } = world.controller.getState();
+    expect([values.projectType, values.industry, results(session)]).toEqual(['', '', [['call-near', 'error']]]);
+  });
 });

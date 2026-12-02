@@ -27,7 +27,7 @@ import {
 useProduct();
 
 describe('REQ-0163 — the integrated delivery validates on the own server', () => {
-  it('happy: when the POST arrives, it is validated before being passed on', async () => {
+  it("happy: when the POST arrives, it is accepted (202) and passed on with the phone's spreadsheet formula neutralized", async () => {
     const world = await atReview(open(), { ...BRIEF, phone: '=1+1' });
     await world.visitor.submit();
     await settled(world);

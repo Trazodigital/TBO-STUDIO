@@ -89,11 +89,15 @@ async function rejected() {
 const items = (world: World) => faroItems(world, 'envio');
 
 describe('REQ-0179 — delivery events sent to Faro exclude personal content and secrets', () => {
-  it('happy: with decoy data, success, rejection and failure are recorded without it', { timeout: 40000 }, async () => {
-    const worlds = await deliveries();
-    const found = worlds.map((world) => measure(items(world), protectedValues(world)));
-    expect([worlds.every((world) => items(world).length > 0), found]).toEqual([true, [0, 0, 0, 0]]);
-  });
+  it(
+    'happy: with decoy data, an accepted delivery, a webhook 5xx, an offline network and a timeout are recorded without it',
+    { timeout: 40000 },
+    async () => {
+      const worlds = await deliveries();
+      const found = worlds.map((world) => measure(items(world), protectedValues(world)));
+      expect([worlds.every((world) => items(world).length > 0), found]).toEqual([true, [0, 0, 0, 0]]);
+    },
+  );
 
   it('error: the rejection event carries neither the email nor the message', async () => {
     const world = await rejected();

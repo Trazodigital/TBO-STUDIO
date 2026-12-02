@@ -42,4 +42,16 @@ describe('REQ-0061 — the review after an edit validates the required fields ag
       ['capture', true],
     ]);
   });
+
+  it('error: asking for review with the name emptied stays in capture with Requerido', async () => {
+    const world = await atReview();
+    await world.visitor.correct();
+    await world.visitor.type('name', '');
+    await world.visitor.review();
+    expect([
+      world.controller.getState().mode,
+      world.controller.getState().errors,
+      world.page().includes('Requerido'),
+    ]).toEqual(['capture', { name: 'required' }, true]);
+  });
 });

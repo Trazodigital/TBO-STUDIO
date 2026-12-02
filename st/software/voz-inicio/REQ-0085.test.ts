@@ -11,6 +11,9 @@
  * - What the token issuer asks Gemini for is read at the fake Gemini token source, as the real
  *   @google/genai 3.2.0 SDK sends it (`uses`, `expireTime`, `newSessionExpireTime`, and the
  *   constraints that lock llenar_campo in).
+ * - A dismissed permission prompt is the microphone double rejecting getUserMedia as a browser
+ *   does when the visitor closes the prompt without choosing: a NotAllowedError "Permission
+ *   dismissed".
  */
 import { describe, expect, it } from 'vitest';
 import { open, recovered, tokenCalls, useProduct } from '../../support/product';
@@ -30,6 +33,15 @@ describe('REQ-0085 — the issuance happens only after the microphone permission
   it('error: without the permission, it does not contact token-issuer', async () => {
     const world = open();
     world.audio.permission = 'deny';
+    await world.visitor.pressMic();
+    await recovered(world);
+    expect([tokenCalls(world), world.outside.gemini.calls]).toEqual([[], []]);
+  });
+
+  it('error: a dismissed permission prompt makes no contact with token-issuer', async () => {
+    const world = open();
+    world.audio.browser.getUserMedia = () =>
+      Promise.reject(new DOMException('Permission dismissed', 'NotAllowedError'));
     await world.visitor.pressMic();
     await recovered(world);
     expect([tokenCalls(world), world.outside.gemini.calls]).toEqual([[], []]);

@@ -10,9 +10,25 @@
  * Assumptions (the bridge tester's, judged by the reviewer):
  * - "Its options are shown" needs the open list, which the Node environment cannot render (no
  *   DOM); each label is checked where the visitor sees a confirmed answer: in TU BRIEF.
+ * - The options the selector offers, and their order, are read from the page's own selector,
+ *   opened by its own trigger handler in the page's component tree (st/support/product.ts,
+ *   livePage): the options it renders, never the tests' own catalog. A real browser's layout and
+ *   native keyboard are not exercised (no browser runner in the stack).
+ * - The order REQ-0052 lists each catalog in is taken as the order the selector shows its options.
  */
 import { describe, expect, it } from 'vitest';
-import { atQuestions, BRIEF, CATALOGS, position, results, settle, useProduct } from '../../support/product';
+import {
+  atQuestions,
+  BRIEF,
+  CATALOGS,
+  findAll,
+  livePage,
+  position,
+  results,
+  settle,
+  textOf,
+  useProduct,
+} from '../../support/product';
 
 useProduct();
 
@@ -75,6 +91,20 @@ async function shownLabel(field: keyof typeof CATALOGS, code: string) {
   return briefRow(world.page(), field);
 }
 
+/** The labels the page's own selector lists, in order, once its trigger is clicked on `field`'s question. */
+async function offeredLabels(field: keyof typeof CATALOGS) {
+  const world = await atQuestions();
+  for (let skipped = 0; skipped < Object.keys(CATALOGS).indexOf(field); skipped += 1) await world.visitor.skip();
+  const page = livePage(world);
+  const [trigger] = findAll(page.render(), (node) => node.props.role === 'combobox');
+  (trigger?.props.onClick as () => void)();
+  const [list] = findAll(page.render(), (node) => node.props.role === 'listbox');
+  return {
+    question: findAll(page.render(), (node) => node.props['data-field'] !== undefined)[0]?.props['data-field'],
+    labels: list === undefined ? [] : findAll(list.children, (node) => node.props.role === 'option').map(textOf),
+  };
+}
+
 const shownLabels = async (field: keyof typeof CATALOGS) =>
   Object.fromEntries(await Promise.all(CATALOGS[field].map(async (code) => [code, await shownLabel(field, code)])));
 
@@ -114,5 +144,24 @@ describe('REQ-0052 — the questions accept only their approved catalogs', () =>
 
   it('edge: industry shows retail, health, education, realestate, tech, services and other with their agreed labels', async () => {
     expect(await shownLabels('industry')).toEqual(LABELS.industry);
+  });
+
+  it('edge: the projectType selector offers exactly its 6 options, in the order REQ-0052 lists them', async () => {
+    expect(await offeredLabels('projectType')).toEqual({
+      question: 'projectType',
+      labels: Object.values(LABELS.projectType),
+    });
+  });
+
+  it('edge: the budget selector offers exactly its 4 options, in the order REQ-0052 lists them', async () => {
+    expect(await offeredLabels('budget')).toEqual({ question: 'budget', labels: Object.values(LABELS.budget) });
+  });
+
+  it('edge: the timeline selector offers exactly its 4 options, in the order REQ-0052 lists them', async () => {
+    expect(await offeredLabels('timeline')).toEqual({ question: 'timeline', labels: Object.values(LABELS.timeline) });
+  });
+
+  it('edge: the industry selector offers exactly its 7 options, in the order REQ-0052 lists them', async () => {
+    expect(await offeredLabels('industry')).toEqual({ question: 'industry', labels: Object.values(LABELS.industry) });
   });
 });
