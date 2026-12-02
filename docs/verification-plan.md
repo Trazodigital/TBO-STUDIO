@@ -223,6 +223,12 @@ Tests in `src/token-issuer/`.
   missing or invalid at cold start gives 503 `voice_unavailable` and Gemini is
   never called; the GoogleGenAI client and `waitUntil` are the only module
   doubles.
+- **Cold-start cost.** The composition-root tests import the module graph once
+  in a `beforeAll`, outside every test, so the first test does not carry the
+  one-time transform and load of `src/api/voice-token.ts` and its dependencies
+  (`@google/genai`, `@vercel/functions`) against the 0.5 s budget; each test
+  still cold-starts a fresh instance (`vi.resetModules()`), and the doubles are
+  cleared after the warm-up so no test sees its calls.
 - **Measurements.** No requirement the component meets is measured by the
   *unit* suite (REQ-0087 integration, REQ-0181 security): no measurement test.
 
