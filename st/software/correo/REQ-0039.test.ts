@@ -48,6 +48,12 @@ describe('REQ-0039 — Continuar refuses an email off the agreed expression', ()
     ]);
   });
 
+  it('happy: Continuar with "ana.empresa.com" (no @) shows Email inválido and stays at the email step', async () => {
+    const world = await atEmail();
+    await world.visitor.fillEmail({ ...BRIEF, email: 'ana.empresa.com' });
+    expect([world.controller.getState().step, world.page().includes('Email inválido')]).toEqual(['email', true]);
+  });
+
   it('happy: the shortest valid shape, "a@b.c", is accepted', async () => {
     const world = await atEmail();
     await world.visitor.fillEmail({ ...BRIEF, email: 'a@b.c' });

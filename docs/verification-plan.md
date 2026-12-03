@@ -566,7 +566,17 @@ in its header.
   so once an attempt exists its first 9.6 s pass in real time.
 - **Just under the bound.** A reply "just under 10 s" (REQ-0023, REQ-0073) is
   one the browser's network holds until 9000 ms after the confirmation, 500 ms
-  inside the client's 9.5 s bound, in real time.
+  inside the client's 9.5 s bound, in real time. For a retry (REQ-0082, "9.9 s
+  after the retry") it is held until 9000 ms after the retry, the first
+  attempt having failed with a 500 the browser's network answers. A reply at
+  9.9 s would land after the 9.5 s bound; whether the criteria's "10 s" is the
+  client's own wait or the end-to-end ceiling is the person's to decide (raised
+  by the reviewer on PR #34), and these values follow the 9.5 s bound until
+  then.
+- **Past the bound.** A reply "at 10.1 s, after the timeout" (REQ-0023) is the
+  request handed on to the real lead-submitter, its answer held by the
+  browser's network until 10100 ms after the confirmation, with no new attempt;
+  the page is read once that answer has arrived.
 - **Receiver doubles.** The webhook's 2xx boundary is tried with 299 and 300,
   its 5xx with 503 and 599, all with no body; an unreachable webhook is its
   connection refused (a `TypeError` from fetch); another configured receiver
@@ -574,8 +584,9 @@ in its header.
   left without its adapter is a cold start with no `LEAD_WEBHOOK_URL`, seen
   as lead-submitter answering 503 `delivery_unavailable` without calling the
   webhook (its cold-start log line goes through pino straight to the
-  process's standard output, which the world does not capture). A 499 at the
-  browser is the browser's network answering it. An unreachable token
+  process's standard output, which the world does not capture). A 499 or a 422 at
+  the browser is the browser's network answering it, with no body (the real
+  lead-submitter answers an invalid brief with 400). An unreachable token
   provider is the fake token source never answering (the SDK's 5 s timeout).
 - **Microphone.** A dismissed permission prompt is getUserMedia rejecting
   with a `NotAllowedError` "Permission dismissed".

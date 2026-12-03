@@ -44,4 +44,20 @@ describe('REQ-0059 — the brief presents the nine rows in the agreed order', ()
       'Sin especificar',
     ]);
   });
+
+  it('error: with every optional field empty, each optional row shows Sin especificar; name and email show their values', async () => {
+    const empty = { phone: '', company: '', projectType: '', budget: '', timeline: '', industry: '', message: '' };
+    const world = await atReview(open(), { ...BRIEF, ...empty });
+    expect(rows(world.page())).toEqual([
+      BRIEF.name,
+      'Sin especificar',
+      'Sin especificar',
+      BRIEF.email,
+      'Sin especificar',
+      'Sin especificar',
+      'Sin especificar',
+      'Sin especificar',
+      'Sin especificar',
+    ]);
+  });
 });

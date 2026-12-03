@@ -16,9 +16,12 @@
  * - "Just under 10 s" is a reply the browser's network holds until 9000 ms after the confirmation,
  *   500 ms inside the client's own 9.5 s bound (frontend design, lead-client), in real time: fake
  *   timers do not reach the bound's AbortSignal.timeout.
+ * - "A response arriving at 10.1 s" is the request handed on to the real lead-submitter, whose
+ *   answer the browser's network holds until 10100 ms after the confirmation, after the client's
+ *   9.5 s bound fired; no new attempt is confirmed. The page is read once that answer has arrived.
  */
 import { describe, expect, it } from 'vitest';
-import { atReview, BRIEF, openSilentLead, openWith, pause, settled, useProduct } from '../support/product';
+import { atReview, BRIEF, leadCalls, openSilentLead, openWith, pause, settled, useProduct } from '../support/product';
 
 useProduct();
 
@@ -75,6 +78,39 @@ describe('REQ-0023 — the interface keeps the brief when the send fails', () =>
         true,
         true,
       ]);
+    },
+  );
+
+  it(
+    'error: a response arriving at 10.1 s, after the timeout, does not turn into a claim the server never got the request',
+    { timeout: 30000 },
+    async () => {
+      let confirmedAt = 0;
+      let arrivedAt = 0;
+      const world = await atReview(
+        openWith(async (path, request, forward) => {
+          if (path !== '/api/lead') return forward(path, request);
+          const answer = await forward(path, request);
+          await pause(Math.max(0, 10100 - (performance.now() - confirmedAt)));
+          arrivedAt = performance.now();
+          return answer;
+        }),
+      );
+      confirmedAt = performance.now();
+      await world.visitor.submit();
+      await settled(world, 12000);
+      await pause(Math.max(0, 10400 - (performance.now() - confirmedAt)));
+      const state = world.controller.getState();
+      const told = world.page().match(/data-outcome="timeout"[^>]*>([^<]*)</)?.[1] ?? '';
+      expect([
+        arrivedAt - confirmedAt >= 10000,
+        leadCalls(world).length,
+        state.attempt,
+        state.lastOutcome,
+        state.values,
+        told !== '',
+        /no (se )?(recibi|envi|lleg)/i.test(told),
+      ]).toEqual([true, 1, 1, { kind: 'timeout' }, BRIEF, true, false]);
     },
   );
 });

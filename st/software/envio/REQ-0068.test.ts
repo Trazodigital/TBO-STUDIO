@@ -14,6 +14,8 @@
  *   (st/support/product.ts, openTampered).
  * - The real lead-submitter answers no 499; an attempt that gets one is the browser's network
  *   answering 499 for /api/lead (st/support/product.ts, openWith).
+ * - The real lead-submitter answers 400 to an invalid brief, never 422; an attempt that gets a 422
+ *   is the browser's network answering 422 with no body for /api/lead, as for the 499.
  */
 import { describe, expect, it } from 'vitest';
 import { atReview, leadCalls, openTampered, openWith, settled, useProduct } from '../../support/product';
@@ -51,6 +53,21 @@ describe('REQ-0068 — each attempt resolves one single delivery alternative', (
     expect([state.mode, leadCalls(world)[0]?.status, world.page().includes('data-outcome="accepted"')]).toEqual([
       'review',
       499,
+      false,
+    ]);
+  });
+
+  it('error: an attempt that gets 422 shows no acceptance', async () => {
+    const world = await atReview(
+      openWith(async (path, request, forward) =>
+        path === '/api/lead' ? new Response(null, { status: 422 }) : forward(path, request),
+      ),
+    );
+    await world.visitor.submit();
+    const state = await settled(world);
+    expect([state.mode, leadCalls(world)[0]?.status, world.page().includes('data-outcome="accepted"')]).toEqual([
+      'review',
+      422,
       false,
     ]);
   });
