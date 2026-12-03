@@ -71,6 +71,19 @@ than deleting one, so a missing answer stays visible.
 
 <!-- Newest first. -->
 
+### FB-16 — An approval's review record can exceed GitHub's review body limit, so the reviewer agent cannot approve a large pull request
+
+- **Date:** 2026-12-03
+- **Framework version:** v5.5.0 @ 43d3010a60514f35a61698f16400c6cc12aa9c81
+- **Status:** reported
+- **Issue:** https://github.com/alexxo/ASPICE_agent/issues/28
+
+**Impact on this product** — PR #34 (stage 8 results, checkpoint 4) cannot
+get the reviewer agent's approval, so CI stays red with MISSING_AGENT_REVIEW
+and the stage cannot be delivered.
+
+**Workaround applied** — none.
+
 ### FB-15 — The JUnit reader cannot map a vitest result to its test file
 
 - **Date:** 2026-11-29
