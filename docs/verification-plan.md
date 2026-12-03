@@ -32,7 +32,7 @@ unit:
   suites:
     unit:
       tool: vitest
-      run: npm ci --no-audit --no-fund --silent && ./node_modules/.bin/vitest run --dir src --reporter=default --reporter=junit --outputFile.junit=reports/unit/junit.xml --coverage.enabled=true --coverage.provider=v8 --coverage.reporter=cobertura --coverage.reportOnFailure=true --coverage.reportsDirectory=reports/unit/coverage
+      run: ./node_modules/.bin/vitest run --dir src --reporter=default --reporter=junit --outputFile.junit=reports/unit/junit.xml --coverage.enabled=true --coverage.provider=v8 --coverage.reporter=cobertura --coverage.reportOnFailure=true --coverage.reportsDirectory=reports/unit/coverage
       results: reports/unit/junit.xml
       coverage: reports/unit/coverage/cobertura-coverage.xml
       test_files: ["**/*.test.ts", "**/*.test.tsx"]
@@ -106,7 +106,7 @@ integration:
   suites:
     integration:
       tool: vitest
-      run: npm ci --no-audit --no-fund --silent && ./node_modules/.bin/vitest run --dir it --reporter=default --reporter=junit --outputFile.junit=reports/integration/junit.xml
+      run: ./node_modules/.bin/vitest run --dir it --reporter=default --reporter=junit --outputFile.junit=reports/integration/junit.xml
       results: reports/integration/junit.xml
       measurements: reports/integration/measurements/*.json
       test_files: ["**/*.test.ts"]

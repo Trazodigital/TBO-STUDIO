@@ -125,14 +125,26 @@ jobs:
       # A review submitted on a head already checked runs the gates again on the
       # same tree: the runs kept for this commit (.qf/runs, run_stack_commands_tool)
       # are restored, so the suites and checks do not run twice, and every gate
-      # still decides. A new commit has no kept runs, and the main branch's run
-      # checks its own commit afresh (FB-92).
+      # still decides. A new commit has no kept suite runs, and the main branch's
+      # run checks its own commit afresh (FB-92).
       - name: Restore the runs kept for this commit
         id: kept-runs
         uses: actions/cache/restore@v4
         with:
           path: .qf/runs
           key: qf-runs-${{ github.sha }}
+
+      # A new commit still finds the red runs of the pull request's earlier
+      # commits (verify_test_first_gate, .qf/runs/commit-<sha>): a commit never
+      # changes, so its red run stays true; only the new test commits run (D125).
+      - name: Restore the red runs of earlier commits
+        id: red-runs
+        if: steps.kept-runs.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: .qf/runs/commit-*
+          key: qf-red-runs-${{ github.sha }}
+          restore-keys: qf-red-runs-
 
       - name: "Crossing sign: wait, the gates are running"
         if: github.event.pull_request
@@ -165,6 +177,13 @@ jobs:
         with:
           path: .qf/runs
           key: qf-runs-${{ github.sha }}
+
+      - name: Keep the red runs for later commits
+        if: always() && steps.kept-runs.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .qf/runs/commit-*
+          key: qf-red-runs-${{ github.sha }}
 
       - name: "Crossing sign: wait, or ready to merge"
         if: always() && github.event.pull_request
