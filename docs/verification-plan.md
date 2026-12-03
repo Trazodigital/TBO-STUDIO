@@ -139,7 +139,7 @@ software:
   suites:
     software:
       tool: vitest
-      run: npm ci --no-audit --no-fund --silent && ./node_modules/.bin/vitest run --dir st/software --reporter=default --reporter=junit --outputFile.junit=reports/software/junit.xml
+      run: ./node_modules/.bin/vitest run --dir st/software --reporter=default --reporter=junit --outputFile.junit=reports/software/junit.xml
       results: reports/software/junit.xml
       test_files: ["**/*.test.ts"]
     e2e:
@@ -602,7 +602,7 @@ in its header.
   behaviour only: the journey, run, makes no attempt beyond its subflows'.
   Whether the overview diagram draws extra attempts is a property of the
   documentation, not of the software, and no software test checks it.
-- **Time budget.** The framework's default, 600 s for the software suite
-  (measured with `npm ci`); the longest tests wait for real timers (9.5 s,
+- **Time budget.** The framework's default, 600 s for the software suite;
+  the longest tests wait for real timers (9.5 s,
   9.6 s, 9 s, 8 s and 5 s) in files that run in parallel, and the 60 s waits
   pass on fake timers.
