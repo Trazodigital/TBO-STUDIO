@@ -71,6 +71,8 @@ than deleting one, so a missing answer stays visible.
 
 <!-- Newest first. -->
 
+No findings for v5.7.0 (9c4321c). On this pin on 2026-12-03: `read_config_tool` reports the configuration valid and `resolve_stage_tool` reports no failing finding; the CI workflow again matches its template but for the product's Node and `npm ci` lines. FB-16 (found on v5.5.0 on PR #34's branch, alexxo/ASPICE_agent#28) is fixed in v5.7.0 by the maintainer's answer (D127 A, long review records posted in parts) — only read so far: it is run when the reviewer agent posts its approval of PR #34. v5.5.2 fixes FB-14, verified by running and its workaround removed (see its follow-up); it also says it fixes FB-12, FB-13 and FB-15, not re-verified on this pin. The other changes of v5.5.1 to v5.6.1 (cost labels, sessions ending on a stop signal, the approver bot, the red runs kept between commits) are not yet exercised by this product.
+
 ### FB-15 — The JUnit reader cannot map a vitest result to its test file
 
 - **Date:** 2026-11-29
@@ -103,6 +105,21 @@ stack, and the unit suite's *run* in `docs/verification-plan.md` starts with
 runs. The unpushed branch `build/tbo-capture-unit` was rebuilt so token-issuer
 arrives in one test-only commit. Remove the `npm ci` prefix once the
 framework installs the stack's dependencies before a red run.
+
+**Follow-up 2026-12-03 (v5.7.0)** — Fixed upstream in v5.5.2 (D94 A): the red
+run runs the stack's *package_manager* `run` (`npm ci`,
+`docs/architecture/stack.yaml:26`) in its fresh checkout before the unit
+suite. Workaround removed on PR #36 (#35), as v5.5.2's required migration
+says: the `npm ci --no-audit --no-fund --silent &&` prefix is dropped from the
+unit and integration suites' *run* in `docs/verification-plan.md`. Verified by
+running, on this pin: a fresh `git worktree` of `140ddf7` (a stage 7
+test-only commit) without `node_modules`, the framework's own `install()`
+(`tools/run_stack_commands_tool.py`), then the unprefixed unit suite — the
+install passed in 102 s and the suite ran and wrote `reports/unit/junit.xml`
+(1356 passed, 2 failed: the commit's expected red tests). The integration
+suite never runs in a fresh checkout; CI installs with `npm ci` before the
+gates. `package.json` and `package-lock.json` keep the stack's tools: they
+are the product's dependencies, not part of the workaround.
 
 ### FB-13 — The tester session cannot find the requirement files it must test
 
