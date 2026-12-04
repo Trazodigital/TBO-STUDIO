@@ -569,6 +569,19 @@ Tests and stubs in `src/frontend/`, one module per unit named after it.
 - **Form.** The test files follow the stack's format check (Prettier,
   `printWidth` 120, single quotes): an assertion too long for one line keeps
   its checks and moves its parts into named locals.
+- **Entry page (problem #39).** `src/frontend/entry-page.test.ts` runs the
+  stack's declared build (`vite build`) through Vite's build API, in process,
+  with the output kept in memory (`write: false`) rather than a temporary
+  folder, and expects the built `index.html` to hold the element `id="root"`
+  and a module script. `src/main.tsx` is replaced by a double that records the
+  page asked for `/src/main.tsx`, so the test judges the entry page and the
+  build, not the application graph, and stays near the 0.5 s unit budget. The
+  built page's module script must load the chunk holding the double's code; its
+  `src` is compared by its ending (`/<chunk file>`), whatever `base` the Vite
+  config sets.
+  `build` is imported statically from `vite`, which `package.json` declares at
+  7.3.8 as the stack does, and the output is typed with Vite's own Rollup
+  types.
 
 ## Assumptions of the integration tests
 
