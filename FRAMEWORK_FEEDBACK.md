@@ -73,6 +73,69 @@ than deleting one, so a missing answer stays visible.
 
 No findings for v5.7.0 (9c4321c). On this pin on 2026-12-03: `read_config_tool` reports the configuration valid and `resolve_stage_tool` reports no failing finding; the CI workflow again matches its template but for the product's Node and `npm ci` lines. FB-16 (found on v5.5.0 on PR #34's branch, alexxo/ASPICE_agent#28) is fixed in v5.7.0 by the maintainer's answer (D127 A, long review records posted in parts) — only read so far: it is run when the reviewer agent posts its approval of PR #34. v5.5.2 fixes FB-14, verified by running and its workaround removed (see its follow-up); it also says it fixes FB-12, FB-13 and FB-15, not re-verified on this pin. The other changes of v5.5.1 to v5.6.1 (cost labels, sessions ending on a stop signal, the approver bot, the red runs kept between commits) are not yet exercised by this product.
 
+### FB-18 — A Drops-check line cannot name a test whose name has a space, so a changed vitest test of a built unit can never pass verify_test_first_gate
+
+- **Date:** 2026-12-04
+- **Framework version:** v5.7.0 @ 9c4321c
+- **Severity:** high
+- **Class:** C2
+- **Status:** open
+
+**What the framework claims** — `skills/swe/enforce_test_first_skill/SKILL.md`
+R4: a changed test of a built unit "still fails unless it keeps every check of
+its first version … (only a Python test's checks can be read) — or the commit's
+message names the drop and its reason, `Drops-check: <test> — <reason>`". The
+gate's finding tells the author to do exactly that:
+`gates/swe/verify_test_first_gate.py:701-703`.
+
+**What actually happens** — the gate names the test by `_base_name`
+(`verify_test_first_gate.py:365-367`), which keeps the spaces of the name, and
+`tools/read_commit_range_tool.py:209` reads the line with
+`^Drops-check:[ \t]*(\S+)[ \t]+[—–-]+…`: the test is `\S+`, one word. On PR
+#40 the finding asks for `'Drops-check: entry page  — <reason>'`; run against
+`drops()`, `Drops-check: entry page  — …`, `Drops-check: entry page — …` and a
+non-breaking space all parse to `{}`. A TypeScript test's checks are never
+read, so a changed vitest test (names with spaces, as `it('…')` writes them)
+of a built unit has no way to pass: it cannot fail on built code, and its drop
+cannot be named.
+
+**Reproduction** — in a vitest product, a test-only commit that changes a
+passing test named `entry page (problem #39) > builds …` after its code is
+built; add `Drops-check: entry page  — any reason` to the commit message: the
+gate still reports TEST_NOT_FAILING.
+
+**Verification** — run: TEST_NOT_FAILING on commit 060e60b in CI run
+47299501249, and `drops()` against the three lines above, on 2026-12-04.
+
+**Blast radius** — every product whose test names hold a space: every vitest
+or jest product, and any pytest name with parameters holding one.
+
+**Impact on this product** — PR #40 (problem #39) is blocked: the reviewer
+agent asked for a change of the problem's test (commit 060e60b), and that
+change can never pass the gate.
+
+**Workaround applied** — approved by the person on 2026-12-04: PR #40 is
+closed unmerged and the delivery is made again on a new branch from main,
+`bugfix/39-landing-entry-v2`, whose test-only commit holds the test's final
+version (red there, since `index.html` does not exist yet), so no later commit
+changes it. Files: `src/frontend/entry-page.test.ts`,
+`docs/verification-plan.md`. Nothing pushed was rewritten. Remove when: a
+framework release reads a Drops-check line naming a test with spaces;
+nothing then stays to undo.
+
+### FB-17 — The flow completes on a product that was never built: no gate runs the stack's build
+
+- **Date:** 2026-12-04
+- **Framework version:** v5.7.0 @ 9c4321c
+- **Status:** reported
+- **Issue:** https://github.com/alexxo/ASPICE_agent/issues/37
+
+**Impact on this product** — problem #39: the landing cannot be built or
+opened, found only after the flow was complete, when the person asked how to
+try it.
+
+**Workaround applied** — none.
+
 ### FB-16 — An approval's review record can exceed GitHub's review body limit, so the reviewer agent cannot approve a large pull request
 
 - **Date:** 2026-12-03
