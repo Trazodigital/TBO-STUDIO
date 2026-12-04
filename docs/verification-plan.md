@@ -110,6 +110,49 @@ integration:
       results: reports/integration/junit.xml
       measurements: reports/integration/measurements/*.json
       test_files: ["**/*.test.ts"]
+software:
+  techniques:
+    - one test file per software-level requirement (st/software/<requirement file>/REQ-XXXX.test.ts), marked @sdoc, with one test per acceptance criterion - happy, edge and error - and each criterion tested once
+    - one end-to-end test file per system-level requirement (st/e2e/REQ-XXXX.test.ts), marked @sdoc, one test per acceptance criterion
+    - every test reaches the integrated product from outside - the visitor and the browser at capture, /api/voice-token and /api/lead over HTTP, and Gemini, the lead webhook, Loki and Faro as the doubles the architecture declares (st/support/product.ts, reusing it/support/world.ts unchanged) - with one exception, the option selector, since the stack has no DOM - operateSelector imports the selector's own rule nextSelectView (src/frontend/glass-select) and computes the selector's view itself, so the tests of REQ-0047, REQ-0048, REQ-0051 and the first two of REQ-0056 check that unit rule (also covered by src/frontend/glass-select.test.ts), not the selector the page renders; the options, order and highlight the page's own selector renders (REQ-0052, REQ-0056) are read through livePage, which evaluates the page's component tree (CaptureApp, as src/main.tsx mounts it) with a minimal hooks dispatcher in place of react-dom
+    - per security requirement measured by the security suite, a test file (st/security/REQ-XXXX.test.ts) that runs the flow's acceptance cases with decoy data and counts every protected value found in the telemetry items the receivers got, written as measurements.v1 in the threshold's unit, filtraciones
+    - per observability requirement, one alert-rule definition per watched_by entry under observability/, marked @sdoc, in the Grafana Loki ruler format
+    - constraint requirements (REQ-0027, REQ-0028, REQ-0029) need no software test
+  pass_fail_criteria: every software-level, end-to-end and security test passes and every measured value meets its threshold; a failing test blocks the release and is fixed in the code, never in the test
+  entry_criteria:
+    - every unit, component and integration test passes
+    - the composition roots src/api/voice-token.ts and src/api/lead.ts, and the frontend factories src/main.tsx wires, exist
+  exit_criteria:
+    - every software-level requirement that is not a constraint has a passing @sdoc test in the software suite or a measured value that meets its threshold
+    - every system-level requirement has a passing @sdoc test in the e2e suite
+    - every security requirement of the security suite has a measurement of 0 filtraciones
+    - every observability requirement is named by a definition under observability/
+  infrastructure:
+    - Vitest 5.1.0 test runner on Node.js 24.22.3, in the Node environment (no DOM test environment in the stack), test files in parallel; Playwright, the stack's browser runner, is not installed, so the e2e suite runs on Vitest too
+    - the integration world (it/support/world.ts) - fake Gemini token source, fake lead webhook, in-memory Loki and standard output, in-memory Faro sink running the frontend's beforeSend, scripted Gemini Live session, scripted microphone and speakers, scripted visitor - and react-dom/server renderToStaticMarkup for the page
+    - st/support/product.ts - opens the product, places the visitor at each step, holds or tampers with the browser's network (silent server, silent issuer, invalid email in transit), holds a Live setup, and counts leaks against decoy data
+    - decoy data - CANARY_BRIEF and CANARY_SETTINGS (decoy Gemini key, webhook secret and Loki token), test data only
+  selection: every software-level, end-to-end and security test on every pull request to main and before every release
+  regression: all three suites run again in full on every change, since every test file starts the whole product
+  time_budget: {suite_seconds: 600}
+  order: [software, e2e, security]
+  suites:
+    software:
+      tool: vitest
+      run: ./node_modules/.bin/vitest run --dir st/software --reporter=default --reporter=junit --outputFile.junit=reports/software/junit.xml
+      results: reports/software/junit.xml
+      test_files: ["**/*.test.ts"]
+    e2e:
+      tool: vitest
+      run: ./node_modules/.bin/vitest run --dir st/e2e --reporter=default --reporter=junit --outputFile.junit=reports/e2e/junit.xml
+      results: reports/e2e/junit.xml
+      test_files: ["e2e/**/*.test.ts"]
+    security:
+      tool: vitest
+      run: ./node_modules/.bin/vitest run --dir st/security --reporter=default --reporter=junit --outputFile.junit=reports/security/junit.xml
+      results: reports/security/junit.xml
+      measurements: reports/security/measurements/*.json
+      test_files: ["security/**/*.test.ts"]
 ```
 
 ## Assumptions of the unit tests
@@ -180,6 +223,12 @@ Tests in `src/token-issuer/`.
   missing or invalid at cold start gives 503 `voice_unavailable` and Gemini is
   never called; the GoogleGenAI client and `waitUntil` are the only module
   doubles.
+- **Cold-start cost.** The composition-root tests import the module graph once
+  in a `beforeAll`, outside every test, so the first test does not carry the
+  one-time transform and load of `src/api/voice-token.ts` and its dependencies
+  (`@google/genai`, `@vercel/functions`) against the 0.5 s budget; each test
+  still cold-starts a fresh instance (`vi.resetModules()`), and the doubles are
+  cleared after the warm-up so no test sees its calls.
 - **Measurements.** No requirement the component meets is measured by the
   *unit* suite (REQ-0087 integration, REQ-0181 security): no measurement test.
 
@@ -428,3 +477,132 @@ rests on in its header.
 - **Time budget.** The framework's default, 300 s for the suite; the longest
   tests wait for real timers once each (8 s, 9.5 s and 5 s, in different files
   that run in parallel).
+
+## Assumptions of the software tests
+
+Settled by the bridge tester without asking (create_software_tests_plugin);
+the reviewer agent judges each one. Each test file repeats the ones it rests on
+in its header.
+
+- **Folder and files.** Software-level tests live in `st/software/<requirement
+  file>/REQ-XXXX.test.ts`, end-to-end tests in `st/e2e/REQ-XXXX.test.ts` and
+  security measurements in `st/security/REQ-XXXX.test.ts`, one file per
+  requirement. `st/support/product.ts` matches no suite's files.
+- **No browser runner.** The stack lists Playwright 1.65.0, but
+  `@playwright/test` is not installed and no dependency may be added, so all
+  three suites run on Vitest in the Node environment: what the visitor sees is
+  the page `CaptureApp` renders (renderToStaticMarkup) and what the visitor does
+  goes through the capture controller, as the screens' `onAction` does. Real
+  DOM behaviour (focus, layout, the native keyboard) is not exercised.
+- **Selector keyboard.** With no DOM, the keyboard rules of the option
+  selector (REQ-0047, REQ-0048, REQ-0051, REQ-0056) are driven through the
+  selector's exported `nextSelectView`, and the chosen code is then given to
+  the controller as the screen would (`operateSelector`). Those tests check
+  the unit rule, not the selector the page renders: the exception to "from
+  outside" the technique names.
+- **The page's own selector.** The options each question offers and their
+  order (REQ-0052) and the reset of the highlight on the next question
+  (REQ-0056) are read from the page's own selector: `livePage` evaluates the
+  page's component tree (`CaptureApp` over the world's controller, as
+  `src/main.tsx` mounts it) with a minimal hooks dispatcher in place of
+  react-dom; a component keeps its state while its type and key stay at the
+  same place, as React does, and effects do not run. A test calls the
+  handlers the page renders (the trigger's click, its keys, the skip button)
+  and renders again. Real DOM focus, layout and the native keyboard are not
+  exercised. The order REQ-0052 lists each catalog in is taken as the order
+  the selector shows.
+- **State read through the controller.** Where the page cannot show a fact
+  (the pending attempt, the voice generation, a pending conflict), the test
+  reads the journey state the controller exposes, never a unit.
+- **Invalid payloads.** The real frontend validates with the same catalog
+  before sending, so a 4xx of lead-submitter is produced by rewriting the
+  brief's email to `ana@example` in transit, as a client that skips the
+  browser's validation would send it (`openTampered`); direct POSTs to
+  `/api/lead` stand for such a client too.
+- **Silent ends.** A server that never answers, or an answer that never comes
+  back, is the browser's network holding the request (`openSilentLead`,
+  `openSilentIssuer`); the client's own bounds (9.5 s for the lead, the SDK's
+  for the token) run in real time.
+- **Held Live setup.** A Live session "still configuring" is one whose
+  `setupComplete` the scripted Gemini Live holds until the test releases it
+  (`holdSetup`).
+- **Gemini's messages.** Tool calls, audio, GoAway and dropped sockets are
+  scripted with their wire shape; what Gemini decides to say is not under
+  test. "The assistant proposes sending" is a call to a function other than
+  `llenar_campo`.
+- **Wording.** What the visitor is told is read on the page. A claim of final
+  storage would use words such as "completado", "guardado", "almacenado" or
+  "registrado"; a claim that the request was not received, words such as "no
+  se recibió", "no se envió", "cancel"; a claim of a freed quota, "disponible",
+  "libre", "liberad". The wording itself stays open (frontend design D17).
+- **Leak count.** The security metric counts one leak per (telemetry item,
+  protected value) pair where the item carries the value: the decoy brief and
+  its catalog codes, the world's email, the decoy credentials, the issued
+  ephemeral credentials and the audio both ways, each also URL-encoded. A
+  value of 8 characters or more is found inside any string of the item; a
+  shorter one (a catalog code) only as a whole string. A Faro item is the
+  event with the metadata it carried; a log item is a line Loki received or a
+  function wrote to standard output. Values the visitor or the voice typed
+  wrongly in a case are added to that case's protected values. Each file
+  writes its running total after every case.
+- **Observability definitions.** Each watched_by entry ("Comprobación de
+  integración ...") becomes, in operation, a Grafana Loki ruler rule group in
+  `observability/REQ-XXXX.rules.yaml`: an alert on an attempt whose start has
+  no end or error (by correlation_id), and one on an event lacking its
+  requirement or correlation_id. Faro events are assumed stored in Loki under
+  `{app_name="tbo-capture", kind="event"}` as logfmt with `event_name` and
+  `event_data_<attribute>`; the functions' lines under `{service="tbo-capture",
+  component=...}` as JSON. The 30 m window, the 10 m offset, `for: 0m` and
+  severity warning are the bridge tester's; an attempt straddling the window
+  edge or abandoned by the visitor can raise a false alert.
+- **Test data, not expectations.** The brief, the decoy values, the keys and
+  the credential windows (300 s and 900 s in REQ-0086) are test data nobody
+  gave; no expected value rests on them beyond what they are.
+- **Long waits.** A wait that only has to be long (the brief left open
+  60 s, REQ-0001; 60 s after a 202, REQ-0075; 60 s after a failed attempt,
+  REQ-0143) runs on fake timers (`fastForward`), which drive every timer and
+  clock of the page and the functions. The lead client's 9.5 s bound is an
+  `AbortSignal.timeout`, on Node's own timers that fake timers do not reach,
+  so once an attempt exists its first 9.6 s pass in real time.
+- **Just under the bound.** A reply "just under 10 s" (REQ-0023, REQ-0073) is
+  one the browser's network holds until 9000 ms after the confirmation, 500 ms
+  inside the client's 9.5 s bound, in real time. For a retry (REQ-0082, "9.9 s
+  after the retry") it is held until 9000 ms after the retry, the first
+  attempt having failed with a 500 the browser's network answers. A reply at
+  9.9 s would land after the 9.5 s bound; whether the criteria's "10 s" is the
+  client's own wait or the end-to-end ceiling is the person's to decide (raised
+  by the reviewer on PR #34), and these values follow the 9.5 s bound until
+  then.
+- **Past the bound.** A reply "at 10.1 s, after the timeout" (REQ-0023) is the
+  request handed on to the real lead-submitter, its answer held by the
+  browser's network until 10100 ms after the confirmation, with no new attempt;
+  the page is read once that answer has arrived.
+- **Receiver doubles.** The webhook's 2xx boundary is tried with 299 and 300,
+  its 5xx with 503 and 599, all with no body; an unreachable webhook is its
+  connection refused (a `TypeError` from fetch); another configured receiver
+  is a cold start with another `LEAD_WEBHOOK_URL` of the same shape; a port
+  left without its adapter is a cold start with no `LEAD_WEBHOOK_URL`, seen
+  as lead-submitter answering 503 `delivery_unavailable` without calling the
+  webhook (its cold-start log line goes through pino straight to the
+  process's standard output, which the world does not capture). A 499 or a 422 at
+  the browser is the browser's network answering it, with no body (the real
+  lead-submitter answers an invalid brief with 400). An unreachable token
+  provider is the fake token source never answering (the SDK's 5 s timeout).
+- **Microphone.** A dismissed permission prompt is getUserMedia rejecting
+  with a `NotAllowedError` "Permission dismissed".
+- **Technical failure in capture.** The voice channel dropping (code 1011);
+  its error event is selected by name, `tbo.voz_cierre.error`.
+- **Email row layout.** Whether an email fits in 55 % of the row, and so
+  whether the ellipsis is drawn, is the browser's layout and cannot be
+  measured without one. REQ-0044's tests read the markup: every email, short
+  or long, is written whole into a value box limited to 55 % that hides its
+  overflow without wrapping and marks it with an ellipsis; the product never
+  cuts the text itself.
+- **The macro view (REQ-0121).** "Se consulta esta vista macro" is read as
+  behaviour only: the journey, run, makes no attempt beyond its subflows'.
+  Whether the overview diagram draws extra attempts is a property of the
+  documentation, not of the software, and no software test checks it.
+- **Time budget.** The framework's default, 600 s for the software suite;
+  the longest tests wait for real timers (9.5 s,
+  9.6 s, 9 s, 8 s and 5 s) in files that run in parallel, and the 60 s waits
+  pass on fake timers.

@@ -73,6 +73,19 @@ than deleting one, so a missing answer stays visible.
 
 No findings for v5.7.0 (9c4321c). On this pin on 2026-12-03: `read_config_tool` reports the configuration valid and `resolve_stage_tool` reports no failing finding; the CI workflow again matches its template but for the product's Node and `npm ci` lines. FB-16 (found on v5.5.0 on PR #34's branch, alexxo/ASPICE_agent#28) is fixed in v5.7.0 by the maintainer's answer (D127 A, long review records posted in parts) — only read so far: it is run when the reviewer agent posts its approval of PR #34. v5.5.2 fixes FB-14, verified by running and its workaround removed (see its follow-up); it also says it fixes FB-12, FB-13 and FB-15, not re-verified on this pin. The other changes of v5.5.1 to v5.6.1 (cost labels, sessions ending on a stop signal, the approver bot, the red runs kept between commits) are not yet exercised by this product.
 
+### FB-16 — An approval's review record can exceed GitHub's review body limit, so the reviewer agent cannot approve a large pull request
+
+- **Date:** 2026-12-03
+- **Framework version:** v5.5.0 @ 43d3010a60514f35a61698f16400c6cc12aa9c81
+- **Status:** reported
+- **Issue:** https://github.com/alexxo/ASPICE_agent/issues/28
+
+**Impact on this product** — PR #34 (stage 8 results, checkpoint 4) cannot
+get the reviewer agent's approval, so CI stays red with MISSING_AGENT_REVIEW
+and the stage cannot be delivered.
+
+**Workaround applied** — none.
+
 ### FB-15 — The JUnit reader cannot map a vitest result to its test file
 
 - **Date:** 2026-11-29

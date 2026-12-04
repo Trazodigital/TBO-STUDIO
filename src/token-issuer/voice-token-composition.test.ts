@@ -20,8 +20,12 @@
  * - "Start-up stops" is shown at the product's edge: with a required setting
  *   missing or invalid at cold start, the function answers 503
  *   voice_unavailable and Gemini is never called.
+ * - Cold-start cost: the module graph is imported once in a beforeAll, outside
+ *   every test, so the first test does not carry the one-time transform and
+ *   load of src/api/voice-token.ts and its dependencies against the 0.5 s
+ *   budget; each test still cold-starts a fresh instance (vi.resetModules()).
  */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => {
   const create = vi.fn<(params: { config: Record<string, unknown> }) => Promise<unknown>>();
@@ -72,6 +76,23 @@ async function coldStart(overrides: Env = {}) {
 }
 
 const post = () => new Request(ENDPOINT, { method: 'POST' });
+
+/**
+ * Warm-up only: pays the one-time load of the module graph outside every test.
+ * A failure here is left to each test's own cold start to report; the doubles
+ * and the environment are cleared so no test sees the warm-up's calls.
+ */
+beforeAll(async () => {
+  try {
+    await coldStart();
+  } catch {
+    // Each test cold-starts again and reports the failure itself.
+  }
+  vi.unstubAllEnvs();
+  mocks.create.mockReset();
+  mocks.GoogleGenAI.mockClear();
+  mocks.waitUntil.mockReset();
+});
 
 afterEach(() => {
   vi.unstubAllEnvs();

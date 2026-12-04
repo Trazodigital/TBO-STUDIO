@@ -1,0 +1,48 @@
+# @sdoc[REQ-0166]
+# Watches REQ-0166 (docs/requirements/contacto.md): La instrumentación emite los eventos técnicos esperados del flujo de contacto.
+# Events: tbo.contacto.start, tbo.contacto.end, tbo.contacto.error.
+# watched_by: "Comprobación de integración: cada evento esperado y sus campos event, requirement y correlation_id; ausencia detectada hace fallar la prueba."
+# In operation that check becomes these alerts: an attempt whose start has no end or error (or the
+# reverse) is an absent event; an event without its requirement or correlation_id is an incomplete one.
+#
+# Format: a Grafana Loki ruler rule group (Prometheus rule syntax, LogQL) for the Grafana Cloud stack
+# that receives the Faro collector's events and the functions' Loki lines; deployed with the release.
+#
+# Assumptions (the bridge tester's, judged by the reviewer):
+# - Faro events are stored in Loki under {app_name="tbo-capture", kind="event"} as logfmt lines with
+#   event_name and event_data_<attribute> fields (Grafana Cloud Frontend Observability); the
+#   functions' lines under {service="tbo-capture", component=...} as JSON (structured-log-sink).
+# - Window 30 m, evaluated 10 m behind (offset) so an attempt still in progress is not counted; an
+#   attempt that straddles the window edge can raise a false alert (ceiling: per-attempt matching
+#   in a recording rule if the noise matters). An abandoned attempt also leaves a start alone.
+# - Severity warning and `for: 0m` (no requirement states them).
+groups:
+  - name: tbo-contacto-events
+    interval: 5m
+    rules:
+      - alert: TboContactoBrowserEventMissing
+        expr: |
+          count(
+            sum by (event_data_correlation_id) (
+              count_over_time({app_name="tbo-capture", kind="event"} | logfmt | event_name=~`tbo\.contacto\.(start|end|error)` [30m] offset 10m)
+            ) == 1
+          ) > 0
+        for: 0m
+        labels:
+          severity: warning
+          requirement: REQ-0166
+        annotations:
+          summary: "contacto: an attempt in the browser (Faro) has a start without its end or error (or the reverse)."
+          description: "Every attempt of the flow emits tbo.contacto.start and then tbo.contacto.end or tbo.contacto.error with the same correlation_id (REQ-0166); an attempt with one of them only is a missing event."
+      - alert: TboContactoBrowserEventFieldMissing
+        expr: |
+          sum(
+            count_over_time({app_name="tbo-capture", kind="event"} | logfmt | event_name=~`tbo\.contacto\..+` | event_data_requirement != "REQ-0166" or event_data_correlation_id = "" [30m])
+          ) > 0
+        for: 0m
+        labels:
+          severity: warning
+          requirement: REQ-0166
+        annotations:
+          summary: "contacto: an event in the browser (Faro) lacks its requirement or its correlation_id."
+          description: "Every tbo.contacto.* event carries event, requirement = REQ-0166 and correlation_id (REQ-0166)."

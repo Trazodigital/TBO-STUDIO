@@ -4,5 +4,6 @@
 !/src
 !/api
 !/it
+!/st
 !/*.config.ts
 !/*.config.js
