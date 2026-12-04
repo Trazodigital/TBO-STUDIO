@@ -77,38 +77,8 @@ No findings for v5.7.0 (9c4321c). On this pin on 2026-12-03: `read_config_tool` 
 
 - **Date:** 2026-12-04
 - **Framework version:** v5.7.0 @ 9c4321c
-- **Severity:** high
-- **Class:** C2
-- **Status:** open
-
-**What the framework claims** — `skills/swe/enforce_test_first_skill/SKILL.md`
-R4: a changed test of a built unit "still fails unless it keeps every check of
-its first version … (only a Python test's checks can be read) — or the commit's
-message names the drop and its reason, `Drops-check: <test> — <reason>`". The
-gate's finding tells the author to do exactly that:
-`gates/swe/verify_test_first_gate.py:701-703`.
-
-**What actually happens** — the gate names the test by `_base_name`
-(`verify_test_first_gate.py:365-367`), which keeps the spaces of the name, and
-`tools/read_commit_range_tool.py:209` reads the line with
-`^Drops-check:[ \t]*(\S+)[ \t]+[—–-]+…`: the test is `\S+`, one word. On PR
-#40 the finding asks for `'Drops-check: entry page  — <reason>'`; run against
-`drops()`, `Drops-check: entry page  — …`, `Drops-check: entry page — …` and a
-non-breaking space all parse to `{}`. A TypeScript test's checks are never
-read, so a changed vitest test (names with spaces, as `it('…')` writes them)
-of a built unit has no way to pass: it cannot fail on built code, and its drop
-cannot be named.
-
-**Reproduction** — in a vitest product, a test-only commit that changes a
-passing test named `entry page (problem #39) > builds …` after its code is
-built; add `Drops-check: entry page  — any reason` to the commit message: the
-gate still reports TEST_NOT_FAILING.
-
-**Verification** — run: TEST_NOT_FAILING on commit 060e60b in CI run
-47299501249, and `drops()` against the three lines above, on 2026-12-04.
-
-**Blast radius** — every product whose test names hold a space: every vitest
-or jest product, and any pytest name with parameters holding one.
+- **Status:** reported
+- **Issue:** https://github.com/alexxo/ASPICE_agent/issues/40
 
 **Impact on this product** — PR #40 (problem #39) is blocked: the reviewer
 agent asked for a change of the problem's test (commit 060e60b), and that
