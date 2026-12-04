@@ -1,0 +1,17 @@
+<!doctype html>
+<!--
+  Vite's entry page for the frontend (problem #39). It holds the element `root`, where the composition root
+  src/main.tsx mounts capture-app, and loads src/main.tsx as a module script. Assumption: lang "es", since the
+  landing's copy is Spanish (docs/design/frontend.md); the design names no title, so the product name is used.
+-->
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TBO Studio</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
