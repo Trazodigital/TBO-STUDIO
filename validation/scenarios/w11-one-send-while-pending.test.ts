@@ -6,9 +6,11 @@ test('pressing send again while the first send is pending sends nothing more', a
   const visitor = decoyVisitor('w11');
   await reachBrief(page, visitor);
 
-  // A slow connection: the request waits three seconds before it leaves the browser.
+  // A slow connection: the request waits six seconds before it leaves the browser.
+  const slowed: string[] = [];
   await page.route('**/api/lead', async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 3_000));
+    slowed.push(route.request().method());
+    await new Promise((resolve) => setTimeout(resolve, 6_000));
     await route.continue();
   });
   await action.send(page).click();
@@ -18,8 +20,12 @@ test('pressing send again while the first send is pending sends nothing more', a
       .click({ force: true, timeout: 1_000 })
       .catch(() => undefined);
   }
+  // The extra presses really came while the first send was still pending.
+  expect(slowed).toHaveLength(1);
+  expect(await page.getByText(words.accepted).isVisible()).toBe(false);
 
   await expect(page.getByText(words.accepted)).toBeVisible({ timeout: 30_000 });
   expect(leads).toHaveLength(1);
+  expect(slowed).toHaveLength(1);
   await deliveredRow(visitor);
 });

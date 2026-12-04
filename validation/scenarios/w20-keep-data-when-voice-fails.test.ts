@@ -13,27 +13,42 @@ import {
   words,
 } from './support/visitor';
 
-const failures: [string, (page: Page) => Promise<unknown>][] = [
+// Each failure is simulated in the visitor's browser and records every time it struck.
+const failures: [string, (page: Page, struck: string[]) => Promise<unknown>][] = [
   [
     'the voice credential cannot be obtained',
-    (page) => page.route('**/api/voice-token', (route) => route.abort('failed')),
+    (page, struck) =>
+      page.route('**/api/voice-token', (route) => {
+        struck.push(route.request().url());
+        return route.abort('failed');
+      }),
   ],
   [
     'the voice connection is cut',
-    (page) => page.routeWebSocket(/generativelanguage\.googleapis\.com/, (socket) => socket.close({ code: 1011 })),
+    (page, struck) =>
+      page.routeWebSocket(/generativelanguage\.googleapis\.com/, (socket) => {
+        struck.push(socket.url());
+        return socket.close({ code: 1011 });
+      }),
   ],
 ];
 
 for (const [what, breakVoice] of failures) {
   test(`when ${what}, what was typed stays and the visitor finishes by writing`, async ({ page }) => {
     const visitor = decoyVisitor('w20');
-    await breakVoice(page);
+    const struck: string[] = [];
+    await breakVoice(page, struck);
     await openCapture(page);
     await field.name(page).fill(visitor.name);
     await field.company(page).fill(visitor.company);
 
     await action.microphone(page).click();
-    await page.waitForTimeout(5_000);
+    // The failure really happened: one credential request refused, or one voice connection cut.
+    await expect
+      .poll(() => struck.length, { message: `${what}: the simulated failure struck`, timeout: 15_000 })
+      .toBe(1);
+    await page.waitForTimeout(2_000);
+    expect(struck).toHaveLength(1);
     await expect(field.name(page)).toHaveValue(visitor.name);
     await expect(field.company(page)).toHaveValue(visitor.company);
 
