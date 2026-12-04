@@ -1,0 +1,4 @@
+# CANARY-SECRET-77b1 is a fake secret: the unit test proves the unconfigured
+# result never carries a setting's value (@security[stored-data]).
+d61fe3ce75f3f804005cc1778e6f61efa047669f:src/lead-submitter/submitter-config.test.ts:generic-api-key:101
+3baa7967cf0ae897136907806b4f3cd839f8c686:src/lead-submitter/submitter-config.test.ts:generic-api-key:105
