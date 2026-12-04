@@ -153,6 +153,188 @@ software:
       results: reports/security/junit.xml
       measurements: reports/security/measurements/*.json
       test_files: ["security/**/*.test.ts"]
+validation:
+  selection: every automated scenario before every release, on the staging deployment of exactly what is released; every guided demo before a release that affects its wish, run by the architect, who accepts the release on TBO's behalf. Never in pull request CI.
+  regression: every automated scenario runs again at every release; a guided demo runs again whenever the release affects its wish (a release that changes what the customer gets affects every wish)
+  suites:
+    validation:
+      tool: playwright
+      run: ./node_modules/.bin/playwright test
+      results: reports/validation/junit.xml
+      test_files: ["**/*.test.ts"]
+  scenarios:
+    - scenario: validation/scenarios/w01-start-an-inquiry.test.ts
+      technique: acceptance test
+      pass_fail_criteria: 'the visitor lands straight on the inquiry, with the contact form and the voice option, and the first question offers the six kinds of project TBO takes on'
+      entry_criteria:
+        - 'the release deployed to staging and its address in TBO_STAGING_URL'
+        - 'Playwright''s Chromium installed on the release machine (./node_modules/.bin/playwright install chromium)'
+      environment: 'staging - the release on a Vercel Preview deployment with its own test lead webhook writing to a test sheet kept apart from the commercial one, the real Gemini key and the real Grafana Loki and Faro; Chromium driven by Playwright from the release machine, with a fake microphone'
+    - scenario: validation/scenarios/w02-share-contact-details.test.ts
+      technique: acceptance test
+      pass_fail_criteria: 'without a name or a well-formed e-mail the visitor is told so and does not move on, the other details stay, and a personal e-mail address is accepted'
+      entry_criteria:
+        - 'the release deployed to staging and its address in TBO_STAGING_URL'
+        - 'Playwright''s Chromium installed on the release machine (./node_modules/.bin/playwright install chromium)'
+      environment: 'staging - the release on a Vercel Preview deployment with its own test lead webhook writing to a test sheet kept apart from the commercial one, the real Gemini key and the real Grafana Loki and Faro; Chromium driven by Playwright from the release machine, with a fake microphone'
+    - scenario: validation/scenarios/w03-describe-the-project.test.ts
+      technique: acceptance test
+      pass_fail_criteria: 'the four questions are answered by choosing an option or skipped, opening and closing a list never moves on, and every skipped answer reads Sin especificar in the summary'
+      entry_criteria:
+        - 'the release deployed to staging and its address in TBO_STAGING_URL'
+        - 'Playwright''s Chromium installed on the release machine (./node_modules/.bin/playwright install chromium)'
+      environment: 'staging - the release on a Vercel Preview deployment with its own test lead webhook writing to a test sheet kept apart from the commercial one, the real Gemini key and the real Grafana Loki and Faro; Chromium driven by Playwright from the release machine, with a fake microphone'
+    - scenario: validation/scenarios/w04-message-and-summary.test.ts
+      technique: acceptance test
+      pass_fail_criteria: 'a message of several lines, or none, leads to TU BRIEF showing every detail given and Sin especificar for every empty one'
+      entry_criteria:
+        - 'the release deployed to staging and its address in TBO_STAGING_URL'
+        - 'Playwright''s Chromium installed on the release machine (./node_modules/.bin/playwright install chromium)'
+      environment: 'staging - the release on a Vercel Preview deployment with its own test lead webhook writing to a test sheet kept apart from the commercial one, the real Gemini key and the real Grafana Loki and Faro; Chromium driven by Playwright from the release machine, with a fake microphone'
+    - scenario: validation/scenarios/w05-send-by-hand.test.ts
+      technique: acceptance test
+      pass_fail_criteria: 'typed from start to end with no account and no voice, the visitor sees the acceptance and one row with their name, e-mail and answers appears in the staging test sheet'
+      entry_criteria:
+        - 'the release deployed to staging and its address in TBO_STAGING_URL'
+        - 'Playwright''s Chromium installed on the release machine (./node_modules/.bin/playwright install chromium)'
+        - 'the CSV export address of the staging test sheet in TBO_STAGING_SHEET_CSV_URL'
+      environment: 'staging - the release on a Vercel Preview deployment with its own test lead webhook writing to a test sheet kept apart from the commercial one, the real Gemini key and the real Grafana Loki and Faro; Chromium driven by Playwright from the release machine, with a fake microphone'
+    - scenario: validation/scenarios/w10-decide-when-to-send.test.ts
+      technique: acceptance test
+      pass_fail_criteria: 'nothing is sent to TBO until the visitor presses ENVIAR SOLICITUD on TU BRIEF, and Enter in the contact form only moves on'
+      entry_criteria:
+        - 'the release deployed to staging and its address in TBO_STAGING_URL'
+        - 'Playwright''s Chromium installed on the release machine (./node_modules/.bin/playwright install chromium)'
+      environment: 'staging - the release on a Vercel Preview deployment with its own test lead webhook writing to a test sheet kept apart from the commercial one, the real Gemini key and the real Grafana Loki and Faro; Chromium driven by Playwright from the release machine, with a fake microphone'
+    - scenario: validation/scenarios/w11-one-send-while-pending.test.ts
+      technique: acceptance test
+      pass_fail_criteria: 'pressing send again while the first send is pending sends nothing more: one request, one row in the sheet'
+      entry_criteria:
+        - 'the release deployed to staging and its address in TBO_STAGING_URL'
+        - 'Playwright''s Chromium installed on the release machine (./node_modules/.bin/playwright install chromium)'
+        - 'the CSV export address of the staging test sheet in TBO_STAGING_SHEET_CSV_URL'
+      environment: 'staging - the release on a Vercel Preview deployment with its own test lead webhook writing to a test sheet kept apart from the commercial one, the real Gemini key and the real Grafana Loki and Faro; Chromium driven by Playwright from the release machine, with a fake microphone'
+    - scenario: validation/scenarios/w12-only-valid-requests-arrive.test.ts
+      technique: acceptance test
+      pass_fail_criteria: 'a request without a name, without a well-formed e-mail or with an answer outside the catalogs, posted straight to the product, is turned away and no row for it appears in the sheet'
+      entry_criteria:
+        - 'the release deployed to staging and its address in TBO_STAGING_URL'
+        - 'Playwright''s Chromium installed on the release machine (./node_modules/.bin/playwright install chromium)'
+        - 'the CSV export address of the staging test sheet in TBO_STAGING_SHEET_CSV_URL'
+      environment: 'staging - the release on a Vercel Preview deployment with its own test lead webhook writing to a test sheet kept apart from the commercial one, the real Gemini key and the real Grafana Loki and Faro; Chromium driven by Playwright from the release machine, with a fake microphone'
+    - scenario: validation/scenarios/w13-clear-acceptance.test.ts
+      technique: acceptance test
+      pass_fail_criteria: 'the acceptance stays on screen longer than the old 3.5-second reset and the inquiry is closed, with no way to send it again'
+      entry_criteria:
+        - 'the release deployed to staging and its address in TBO_STAGING_URL'
+        - 'Playwright''s Chromium installed on the release machine (./node_modules/.bin/playwright install chromium)'
+      environment: 'staging - the release on a Vercel Preview deployment with its own test lead webhook writing to a test sheet kept apart from the commercial one, the real Gemini key and the real Grafana Loki and Faro; Chromium driven by Playwright from the release machine, with a fake microphone'
+    - scenario: validation/scenarios/w14-keep-and-retry.test.ts
+      technique: acceptance test
+      pass_fail_criteria: 'after a dropped connection or a server that never answers within ten seconds, the summary is intact and sending it again is possible; the retried inquiry reaches the sheet'
+      entry_criteria:
+        - 'the release deployed to staging and its address in TBO_STAGING_URL'
+        - 'Playwright''s Chromium installed on the release machine (./node_modules/.bin/playwright install chromium)'
+        - 'the CSV export address of the staging test sheet in TBO_STAGING_SHEET_CSV_URL'
+      environment: 'staging - the release on a Vercel Preview deployment with its own test lead webhook writing to a test sheet kept apart from the commercial one, the real Gemini key and the real Grafana Loki and Faro; Chromium driven by Playwright from the release machine, with a fake microphone'
+    - scenario: validation/scenarios/w20-keep-data-when-voice-fails.test.ts
+      technique: acceptance test
+      pass_fail_criteria: 'when the voice credential cannot be obtained or the voice connection is cut, what the visitor typed stays and they finish the inquiry by writing'
+      entry_criteria:
+        - 'the release deployed to staging and its address in TBO_STAGING_URL'
+        - 'Playwright''s Chromium installed on the release machine (./node_modules/.bin/playwright install chromium)'
+      environment: 'staging - the release on a Vercel Preview deployment with its own test lead webhook writing to a test sheet kept apart from the commercial one, the real Gemini key and the real Grafana Loki and Faro; Chromium driven by Playwright from the release machine, with a fake microphone'
+    - scenario: validation/scenarios/w21-control-each-voice-start.test.ts
+      technique: acceptance test
+      pass_fail_criteria: 'with the microphone refused no voice credential is asked for; one press asks for at most one credential, even if pressed again while it starts, and a failure is never retried by itself'
+      entry_criteria:
+        - 'the release deployed to staging and its address in TBO_STAGING_URL'
+        - 'Playwright''s Chromium installed on the release machine (./node_modules/.bin/playwright install chromium)'
+      environment: 'staging - the release on a Vercel Preview deployment with its own test lead webhook writing to a test sheet kept apart from the commercial one, the real Gemini key and the real Grafana Loki and Faro; Chromium driven by Playwright from the release machine, with a fake microphone'
+    - scenario: validation/scenarios/w22-stable-summary-and-correction.test.ts
+      technique: acceptance test
+      pass_fail_criteria: 'going back from TU BRIEF keeps every detail, a correction shows in the new summary, a wrong e-mail is caught before it, and the summary does not change by itself'
+      entry_criteria:
+        - 'the release deployed to staging and its address in TBO_STAGING_URL'
+        - 'Playwright''s Chromium installed on the release machine (./node_modules/.bin/playwright install chromium)'
+      environment: 'staging - the release on a Vercel Preview deployment with its own test lead webhook writing to a test sheet kept apart from the commercial one, the real Gemini key and the real Grafana Loki and Faro; Chromium driven by Playwright from the release machine, with a fake microphone'
+    - scenario: validation/scenarios/w06-switch-voice-and-typing-demo.md
+      technique: guided demo
+      pass_fail_criteria: 'the summary holds exactly what was said and what was written, in one inquiry'
+      entry_criteria:
+        - 'the release deployed to staging'
+        - 'every automated scenario passed'
+      environment: 'staging - the same Preview deployment, test webhook and test sheet, real Gemini key and real Grafana; a desktop browser with a real microphone, run by the architect'
+    - scenario: validation/scenarios/w07-voluntary-private-voice-demo.md
+      technique: guided demo
+      pass_fail_criteria: 'voice starts only when the visitor presses the microphone, the browser asks permission before any credential, and the permanent key never reaches the browser'
+      entry_criteria:
+        - 'the release deployed to staging'
+        - 'every automated scenario passed'
+      environment: 'staging - the same Preview deployment, test webhook and test sheet, real Gemini key and real Grafana; a desktop browser with a real microphone, run by the architect'
+    - scenario: validation/scenarios/w08-voice-data-in-the-form-demo.md
+      technique: guided demo
+      pass_fail_criteria: 'only what the visitor accepts from the assistant appears in the form, and a value typed by hand is never replaced without asking'
+      entry_criteria:
+        - 'the release deployed to staging'
+        - 'every automated scenario passed'
+      environment: 'staging - the same Preview deployment, test webhook and test sheet, real Gemini key and real Grafana; a desktop browser with a real microphone, run by the architect'
+    - scenario: validation/scenarios/w09-understand-voice-failures-demo.md
+      technique: guided demo
+      pass_fail_criteria: 'the architect, as a visitor, understands every voice failure notice and knows how to go on, and voice is never reconnected by itself'
+      entry_criteria:
+        - 'the release deployed to staging'
+        - 'every automated scenario passed'
+      environment: 'staging - the same Preview deployment, test webhook and test sheet, real Gemini key and real Grafana; a desktop browser with a real microphone, run by the architect'
+    - scenario: validation/scenarios/w13-confirmation-wording-demo.md
+      technique: guided demo
+      pass_fail_criteria: 'the confirmation says the request was received and promises no follow-up the product cannot guarantee'
+      entry_criteria:
+        - 'the release deployed to staging'
+        - 'every automated scenario passed'
+      environment: 'staging - the same Preview deployment, test webhook and test sheet, real Gemini key and real Grafana; a desktop browser with a real microphone, run by the architect'
+    - scenario: validation/scenarios/w15-useful-requests-for-sales-demo.md
+      technique: guided demo
+      pass_fail_criteria: 'reading only the test sheet, the architect could start the commercial conversation with every visitor'
+      entry_criteria:
+        - 'the release deployed to staging'
+        - 'every automated scenario passed'
+      environment: 'staging - the same Preview deployment, test webhook and test sheet, real Gemini key and real Grafana; a desktop browser with a real microphone, run by the architect'
+    - scenario: validation/scenarios/w16-failures-without-personal-data-demo.md
+      technique: guided demo
+      pass_fail_criteria: 'a provoked submission failure and a voice failure both show in Grafana, and searching for every personal test detail finds nothing'
+      entry_criteria:
+        - 'the release deployed to staging'
+        - 'every automated scenario passed'
+      environment: 'staging - the same Preview deployment, test webhook and test sheet, real Gemini key and real Grafana; a desktop browser with a real microphone, run by the architect'
+    - scenario: validation/scenarios/w17-capture-only-demo.md
+      technique: guided demo
+      pass_fail_criteria: 'the product offers nothing beyond capturing the inquiry: no account, payment, quote, scoring or commercial panel (assumption: the crew''s reading)'
+      entry_criteria:
+        - 'the release deployed to staging'
+        - 'every automated scenario passed'
+      environment: 'staging - the same Preview deployment, test webhook and test sheet, real Gemini key and real Grafana; a desktop browser with a real microphone, run by the architect'
+    - scenario: validation/scenarios/w18-simple-no-own-storage-demo.md
+      technique: guided demo
+      pass_fail_criteria: 'the deployment publishes only the page and its two services, with no database of its own, and the inquiry lives only in the destination sheet (assumption: the crew''s reading)'
+      entry_criteria:
+        - 'the release deployed to staging'
+        - 'every automated scenario passed'
+      environment: 'staging - the same Preview deployment, test webhook and test sheet, real Gemini key and real Grafana; a desktop browser with a real microphone, run by the architect'
+    - scenario: validation/scenarios/w19-product-before-technology-demo.md
+      technique: guided demo
+      pass_fail_criteria: 'the product definition names no hosting provider and the technology and deployment were chosen in a separate, later, approved decision (assumption: the crew''s reading)'
+      entry_criteria:
+        - 'the release deployed to staging'
+        - 'every automated scenario passed'
+      environment: 'staging - the same Preview deployment, test webhook and test sheet, real Gemini key and real Grafana; a desktop browser with a real microphone, run by the architect'
+    - scenario: validation/scenarios/w20-voice-drop-mid-session-demo.md
+      technique: guided demo
+      pass_fail_criteria: 'after the voice is cut mid-inquiry nothing dictated is lost, voice is not reconnected by itself, and the inquiry finished by writing reaches the sheet'
+      entry_criteria:
+        - 'the release deployed to staging'
+        - 'every automated scenario passed'
+      environment: 'staging - the same Preview deployment, test webhook and test sheet, real Gemini key and real Grafana; a desktop browser with a real microphone, run by the architect'
 ```
 
 ## Assumptions of the unit tests
@@ -606,3 +788,44 @@ in its header.
   the longest tests wait for real timers (9.5 s,
   9.6 s, 9 s, 8 s and 5 s) in files that run in parallel, and the 60 s waits
   pass on fake timers.
+
+## Assumptions of the validation scenarios
+
+Stage 11 (VAL.1). Written from the wishes, the approved diagrams and the
+architecture's outside interfaces only, and from the person's answers to the
+validation round: proof of delivery is the row in the staging test sheet plus
+the confirmation the visitor sees; the written path is automated in a browser,
+voice and the wishes a person judges are guided demos; staging is a Vercel
+Preview with its own test webhook and test sheet, the real Gemini key and the
+real Grafana; the architect runs the demos and accepts on TBO's behalf; W-16 is
+checked by a person in Grafana.
+
+- **Addresses.** The suite reaches the product only at `TBO_STAGING_URL`, and
+  every automated scenario fails at once, saying so, when it is unset. The
+  scenarios that look for a row read the staging test sheet as CSV at
+  `TBO_STAGING_SHEET_CSV_URL`: assumption, the test sheet holds only test data
+  and is shared for reading by link, so its CSV export needs no account.
+- **Reachable Preview.** Assumption: the staging Preview answers without
+  Vercel Authentication; a protected Preview needs its bypass added to the
+  suite before the run.
+- **The page's words.** The scenarios find the page by the words the wishes and
+  diagrams give (DATOS DE CONTACTO, Continuar, Requerido, Email inválido, TU
+  BRIEF, ENVIAR SOLICITUD, Sin especificar, ¿Algo más que quieras contarnos?).
+  Where they give none - the contact inputs' labels, the microphone button, the
+  way back to capture, the acceptance text - the pattern in
+  `validation/scenarios/support/visitor.ts` is an assumption, kept in that one
+  helper. The suite has not yet run against a deployment.
+- **Answers in the sheet.** A row holds an answer when it shows its catalog
+  code or the label the visitor chose; which of the two the receiver writes is
+  not given.
+- **Simulated faults.** Network faults, a silent server, a refused microphone
+  and a cut voice connection are simulated in the visitor's browser (Playwright
+  routes and an init script), never in the product. The voice-connection cut
+  still asks staging for one real credential.
+- **W-17, W-18, W-19.** The customer gave no observation for these constraints;
+  their demos' criteria are the crew's reading, to be accepted by the
+  architect.
+- **Runner.** Playwright 1.65.0, the stack's browser test_runner, configured by
+  `playwright.config.ts` at the product root, which writes the JUnit report and
+  makes each test's classname its scenario's repository path. Its Chromium is
+  installed on the machine that runs the release validation.
