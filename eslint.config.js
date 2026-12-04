@@ -4,7 +4,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 
 export default tseslint.config(
-  { ignores: ['**/*', '!src/**', '!api/**', '!it/**', '!st/**'] },
+  { ignores: ['**/*', '!src/**', '!api/**', '!it/**', '!st/**', '!validation/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

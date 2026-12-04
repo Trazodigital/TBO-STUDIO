@@ -11,5 +11,5 @@
     "isolatedModules": true,
     "types": ["node"]
   },
-  "include": ["src", "api", "it", "st", "vitest.config.ts"]
+  "include": ["src", "api", "it", "st", "validation", "vitest.config.ts", "playwright.config.ts"]
 }
