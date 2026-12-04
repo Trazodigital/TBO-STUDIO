@@ -10,52 +10,31 @@
 // file when there is one; the output is kept in memory (`write: false`) in place of a temporary folder,
 // so nothing is written to disk. The composition root src/main.tsx is replaced by a double that records
 // that the page asked for /src/main.tsx, so the test judges the entry page and the build, not the whole
-// application graph (the units' own tests do), and stays near the unit time budget. Vite is imported by
-// name at run time, so the file typechecks while vite is not declared in package.json; until it can be
-// resolved, that import fails, which is red too.
+// application graph (the units' own tests do), and stays near the unit time budget.
 import { fileURLToPath } from 'node:url';
-import { beforeAll, describe, expect, it } from 'vitest';
-
-interface OutputItem {
-  type: 'chunk' | 'asset';
-  fileName: string;
-  source?: string | Uint8Array;
-}
-
-interface BuildOutput {
-  output: OutputItem[];
-}
-
-interface EntryDouble {
-  name: string;
-  enforce: 'pre';
-  resolveId: (source: string) => string | null;
-  load: (id: string) => string | null;
-}
-
-type ViteBuild = (config: Record<string, unknown>) => Promise<BuildOutput | BuildOutput[]>;
+import { build, type Plugin, type Rollup } from 'vite';
+import { describe, expect, it } from 'vitest';
 
 const productRoot = fileURLToPath(new URL('../../', import.meta.url));
 const ENTRY_DOUBLE_ID = '\0tbo-main-double';
-const viteModuleName = 'vite';
 
-let build: ViteBuild;
-
-beforeAll(async () => {
-  ({ build } = (await import(/* @vite-ignore */ viteModuleName)) as { build: ViteBuild });
-});
-
-function mainDouble(requested: string[]): EntryDouble {
+function mainDouble(requested: string[]): Plugin {
   return {
     name: 'tbo-main-double',
     enforce: 'pre',
-    resolveId: (source) => {
+    resolveId: (source: string) => {
       if (!source.endsWith('/src/main.tsx')) return null;
       requested.push(source);
       return ENTRY_DOUBLE_ID;
     },
-    load: (id) => (id === ENTRY_DOUBLE_ID ? 'globalThis.tboMainDouble = true;\n' : null),
+    load: (id: string) => (id === ENTRY_DOUBLE_ID ? 'globalThis.tboMainDouble = true;\n' : null),
   };
+}
+
+function outputsOf(result: Awaited<ReturnType<typeof build>>): Rollup.RollupOutput[] {
+  if (Array.isArray(result)) return result;
+  if ('output' in result) return [result];
+  return [];
 }
 
 describe('entry page (problem #39)', () => {
@@ -69,9 +48,10 @@ describe('entry page (problem #39)', () => {
       build: { write: false, minify: false, sourcemap: false, reportCompressedSize: false, copyPublicDir: false },
     });
 
-    const outputs = Array.isArray(result) ? result : [result];
-    const page = outputs.flatMap((output) => output.output).find((item) => item.fileName === 'index.html');
-    const html = typeof page?.source === 'string' ? page.source : '';
+    const page = outputsOf(result)
+      .flatMap((output) => output.output)
+      .find((item) => item.fileName === 'index.html');
+    const html = page?.type === 'asset' && typeof page.source === 'string' ? page.source : '';
     const moduleScript = /<script\b(?=[^>]*\btype=["']module["'])(?=[^>]*\bsrc=)[^>]*>/;
     expect(requested.length).toBeGreaterThan(0);
     expect(html).toMatch(/\bid=["']root["']/);

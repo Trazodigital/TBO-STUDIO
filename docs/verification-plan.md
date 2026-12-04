@@ -576,8 +576,9 @@ Tests and stubs in `src/frontend/`, one module per unit named after it.
   and a module script. `src/main.tsx` is replaced by a double that records the
   page asked for `/src/main.tsx`, so the test judges the entry page and the
   build, not the application graph, and stays near the 0.5 s unit budget.
-  Vite is imported by name at run time, so the file typechecks while `vite`
-  is not declared in `package.json`.
+  `build` is imported statically from `vite`, which `package.json` declares at
+  7.3.8 as the stack does, and the output is typed with Vite's own Rollup
+  types.
 
 ## Assumptions of the integration tests
 
