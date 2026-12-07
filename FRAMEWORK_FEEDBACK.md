@@ -73,6 +73,39 @@ than deleting one, so a missing answer stays visible.
 
 No findings for v5.7.0 (9c4321c). On this pin on 2026-12-03: `read_config_tool` reports the configuration valid and `resolve_stage_tool` reports no failing finding; the CI workflow again matches its template but for the product's Node and `npm ci` lines. FB-16 (found on v5.5.0 on PR #34's branch, alexxo/ASPICE_agent#28) is fixed in v5.7.0 by the maintainer's answer (D127 A, long review records posted in parts) — only read so far: it is run when the reviewer agent posts its approval of PR #34. v5.5.2 fixes FB-14, verified by running and its workaround removed (see its follow-up); it also says it fixes FB-12, FB-13 and FB-15, not re-verified on this pin. The other changes of v5.5.1 to v5.6.1 (cost labels, sessions ending on a stop signal, the approver bot, the red runs kept between commits) are not yet exercised by this product.
 
+### FB-18 — A Drops-check line cannot name a test whose name has a space, so a changed vitest test of a built unit can never pass verify_test_first_gate
+
+- **Date:** 2026-12-04
+- **Framework version:** v5.7.0 @ 9c4321c
+- **Status:** reported
+- **Issue:** https://github.com/alexxo/ASPICE_agent/issues/40
+
+**Impact on this product** — PR #40 (problem #39) is blocked: the reviewer
+agent asked for a change of the problem's test (commit 060e60b), and that
+change can never pass the gate.
+
+**Workaround applied** — approved by the person on 2026-12-04: PR #40 is
+closed unmerged and the delivery is made again on a new branch from main,
+`bugfix/39-landing-entry-v2`, whose test-only commit holds the test's final
+version (red there, since `index.html` does not exist yet), so no later commit
+changes it. Files: `src/frontend/entry-page.test.ts`,
+`docs/verification-plan.md`. Nothing pushed was rewritten. Remove when: a
+framework release reads a Drops-check line naming a test with spaces;
+nothing then stays to undo.
+
+### FB-17 — The flow completes on a product that was never built: no gate runs the stack's build
+
+- **Date:** 2026-12-04
+- **Framework version:** v5.7.0 @ 9c4321c
+- **Status:** reported
+- **Issue:** https://github.com/alexxo/ASPICE_agent/issues/37
+
+**Impact on this product** — problem #39: the landing cannot be built or
+opened, found only after the flow was complete, when the person asked how to
+try it.
+
+**Workaround applied** — none.
+
 ### FB-16 — An approval's review record can exceed GitHub's review body limit, so the reviewer agent cannot approve a large pull request
 
 - **Date:** 2026-12-03

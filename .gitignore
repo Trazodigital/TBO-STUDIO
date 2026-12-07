@@ -14,3 +14,6 @@ __pycache__/
 node_modules/
 .vitest/
 tsconfig.tsbuildinfo
+
+# Browser output of the stack's build (vite build).
+dist/
