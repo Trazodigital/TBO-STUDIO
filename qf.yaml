@@ -39,6 +39,7 @@ review:
   people:
   - MFei8ht
   architect: MFei8ht
+  approver_bot: aspice-approver-bot
 customer: TBO
 urgent_approvers:
 - MFei8ht

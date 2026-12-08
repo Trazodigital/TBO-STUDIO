@@ -1,0 +1,11 @@
+# approver_bot_config.yaml — how far the approver_bot may decide in your place
+# (contracts/approver_bot_config_contract.v1.schema.json). A change of this file
+# is always a person's decision: the approver_bot can never widen its own rights.
+
+product_class: standard
+
+approver_bot_allowed_modes:
+  - person_decides
+  - bot_proposes_person_decides
+
+approver_bot_memory: links_and_rag
