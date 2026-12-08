@@ -1,6 +1,8 @@
 # Intent brief del approver_bot — TBO Studio
 
-Este documento resume qué busca el dueño del producto (`MFei8ht`, para el cliente **TBO**) para que `aspice-approver-bot` proponga o tome decisiones rutinarias con el mismo criterio. Está redactado a partir de `docs/wishes.md` (W-01 a W-22) y los ADRs `0001` a `0017`, y solo cambia mediante un PR aprobado por una persona.
+Este documento resume qué busca el dueño del producto (`MFei8ht`, para el cliente **TBO**) para que `aspice-approver-bot` proponga o tome decisiones rutinarias con el mismo criterio. Está redactado a partir de `docs/wishes.md` (W-01 a W-22) y los ADRs `0001` a `0017`.
+
+Regla de cambio: quien proponga un cambio de este documento pide la aprobación de una persona en su PR, aunque el PR no toque nada más. Los gates todavía no lo comprueban (FB-19 en `FRAMEWORK_FEEDBACK.md`).
 
 ```yaml approver_bot_intent_brief
 purpose: >-
@@ -22,15 +24,21 @@ priorities:
     resumen y decide cuándo enviar, con un solo envío en curso a la vez.
   - >-
     Validación estricta, entrega real verificada y privacidad en observabilidad
-    por encima de respuestas optimistas: el backend valida contra el catálogo y
-    límites de longitud (W-12, ADR-0012, ADR-0016), neutraliza inyección de
-    fórmulas (ADR-0007), exige secreto compartido y respuesta 2xx real del
-    webhook (ADR-0005, ADR-0013), y la telemetría (Faro/Loki) nunca incluye
-    datos personales ni URLs sensibles (W-16, ADR-0011, ADR-0014, ADR-0017).
+    por encima de respuestas optimistas: el backend valida el nombre
+    obligatorio, el correo, los catálogos y el límite de 32768 bytes del cuerpo
+    (W-12, ADR-0012), mientras que el formulario limita la longitud de cada
+    campo de texto, escrito o por voz (ADR-0016); el backend neutraliza
+    inyección de fórmulas (ADR-0007), envía el secreto compartido y exige una
+    respuesta 2xx real del webhook (ADR-0005, ADR-0013), y la telemetría nunca
+    incluye datos personales: en Faro, tampoco la dirección de la página (W-16,
+    ADR-0017); en Loki, ni datos personales ni secretos en los eventos de
+    entrega (REQ-0076, REQ-0178) y de inicio de voz (REQ-0181).
   - >-
     Simplicidad y alcance acotado sin almacenamiento propio por encima de
     agregar funcionalidades: el producto solo capta y precalifica solicitudes
-    (W-17, W-18); cualquier ampliación visual o funcional fuera de los deseos
+    (W-17, W-18). Por ejemplo, una puntuación automática de leads, un CRM propio
+    o cotizaciones automáticas quedan fuera aunque ayuden al equipo comercial
+    (W-17); cualquier ampliación visual o funcional fuera de los deseos
     aprobados entra vía change request.
 red_lines:
   - >-
@@ -50,9 +58,11 @@ red_lines:
     captación y precalificación sin un change request aprobado (W-05, W-17,
     W-18).
   - >-
-    Debilitar pruebas, saltar gates de seguridad (gitleaks, osv-scanner), o
-    quitar límites de timeout, tamaño de payload o neutralización de fórmulas
-    (ADR-0003, ADR-0006, ADR-0007, ADR-0008, ADR-0012, ADR-0015).
+    Debilitar pruebas, saltar los análisis de seguridad (gitleaks y osv-scanner,
+    filas secrets_scanner y dependencies_scanner de
+    docs/architecture/stack.yaml), o quitar límites de timeout, tamaño de
+    payload o neutralización de fórmulas (ADR-0006, ADR-0007, ADR-0008,
+    ADR-0012, ADR-0015).
 ask_me:
   - >-
     Cualquier cambio de arquitectura, stack, contratos entre componentes o
