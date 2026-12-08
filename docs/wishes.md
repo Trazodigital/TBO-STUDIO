@@ -215,7 +215,7 @@ kind: behaviour
 
 ## Precisión del cliente para Contacto
 
-Los tres campos DATOS DE CONTACTO aparecen al abrir o navegar a consulta. Continuar valida `name.trim()`; vacío o espacios muestran `Requerido` sin avanzar y conservando `phone`/`company`. Editar `name` limpia el error. Con contenido se guarda el nombre normalizado y los opcionales, y se sustituye el bloque por DETALLES DEL PROYECTO con Correo Corporativo activo. Esta precisión expresa del cliente desarrolla W-02; no aprueba automáticamente otros borradores históricos.
+Los tres campos DATOS DE CONTACTO ya están a la vista al llegar a la consulta desde la presentación, por scroll, enlace o flecha (modificado por la solicitud de cambio 44; antes aparecían al abrir el sitio). Continuar valida `name.trim()`; vacío o espacios muestran `Requerido` sin avanzar y conservando `phone`/`company`. Editar `name` limpia el error. Con contenido se guarda el nombre normalizado y los opcionales, y se sustituye el bloque por DETALLES DEL PROYECTO con Correo Corporativo activo. Esta precisión expresa del cliente desarrolla W-02; no aprueba automáticamente otros borradores históricos.
 
 ## Precisión del cliente para Correo
 
@@ -274,7 +274,7 @@ Pulsar micrófono en captura bloquea activaciones mientras inicia y solicita get
 
 ## Solicitud de cambio 44: landing completa
 
-El cliente pidió adoptar la landing del prototipo (S3) con ajustes propios, y `MFei8ht` aprobó el cambio el 2026-12-08. El prototipo es la referencia visual; donde esta sección difiere de él, manda esta sección. El comportamiento acordado en W-02 a W-22 no cambia.
+El cliente pidió adoptar la landing del prototipo (S3) con ajustes propios, y `MFei8ht` aprobó el cambio el 2026-12-08. El prototipo es la referencia visual; donde esta sección difiere de él, manda esta sección. El comportamiento acordado en W-02 a W-22 no cambia, salvo cómo se llega a los datos de contacto (W-02): ahora la presentación los precede, como recoge la precisión de Contacto.
 
 ```yaml wish
 id: W-23
@@ -326,6 +326,7 @@ kind: constraint
 - **Navbar y menú (W-24):** TBO STUDIO, INICIO, FORMULARIO & VOZ, VENTAJAS, PREGUNTAS y MENU, sin NEWS. La navbar no es fija: sale de la pantalla con el scroll, como en el prototipo. El menú a pantalla completa se cierra también con Escape.
 - **Enlaces (W-24):** los internos apuntan sólo a `#inicio`, `#captura`, `#ventajas` y `#preguntas`. Los únicos externos son https://github.com/Trazodigital y https://github.com/MFei8ht, en el footer. No hay enlaces legales ni de redes sociales.
 - **Textos (W-25):** sin las píldoras "Diferenciales Clave" y "Claridad Total", sin promesas de plazo de respuesta (W-13) y sin métricas que nadie mide. La redacción propuesta está en la solicitud de cambio 44 y se aprueba en el checkpoint 2.
-- **Panel de voz (W-26):** sin encabezado, sin la píldora "Gemini Live" y sin cuadro de texto. Conectando, el error de voz y la confirmación de una propuesta aparecen sólo cuando ocurren.
+- **Servicios (W-01, W-25):** las preguntas frecuentes son seis, no las cinco de la solicitud de cambio 44. La sexta dice qué proyectos hace TBO, con los tipos de la precisión de W-01. Decidido por el cliente el 2026-12-08, en la revisión del checkpoint 1; su redacción se aprueba en el checkpoint 2.
+- **Panel de voz (W-26):** sin encabezado, sin la píldora "Gemini Live" y sin cuadro de texto. Conectando y la confirmación de una propuesta aparecen sólo mientras ocurren. Tras un fallo de voz, el aviso acompaña al orbe en reposo hasta la siguiente pulsación del micrófono.
 - **Movimiento reducido (W-27):** vale para toda la página, también si la preferencia se activa después de cargar.
 - **Recursos (W-28):** el cliente confirmó el 2026-12-08 que el video de fondo es suyo y que se puede publicar en el repositorio público.

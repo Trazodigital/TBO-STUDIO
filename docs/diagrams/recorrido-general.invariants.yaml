@@ -1,7 +1,7 @@
 diagram: recorrido-general
 invariants:
 - id: INV-1
-  statement: Esta es una vista integradora auxiliar de alto nivel de las ocho secuencias funcionales, no una fuente de nuevos comportamientos ni de requisitos duplicados; cada regla detallada y su derivación se mantienen en la secuencia funcional que la define.
+  statement: Esta es una vista integradora auxiliar de alto nivel de las secuencias funcionales, no una fuente de nuevos comportamientos ni de requisitos duplicados; cada regla detallada y su derivación se mantienen en la secuencia funcional que la define.
   constrains:
   - macro-1
   - macro-8

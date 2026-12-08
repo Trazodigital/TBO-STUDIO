@@ -28,13 +28,14 @@ invariants:
   - step-8
   - step-12
 - id: INV-5
-  statement: 'Hay cinco preguntas frecuentes, la primera abierta al cargar y como máximo una abierta; pulsar la que está abierta la cierra.'
+  statement: 'Hay seis preguntas frecuentes, la primera abierta al cargar y como máximo una abierta; pulsar la que está abierta la cierra.'
   constrains:
   - step-11
   - step-12
 - id: INV-6
-  statement: 'Los textos de ventajas, preguntas y footer sólo afirman lo que el producto hace: no prometen un plazo de respuesta, no dan métricas que nadie mide y no nombran destinos o integraciones que no existen.'
+  statement: 'Los textos de toda la página, incluidos los de la captura, sólo afirman lo que el producto hace: no prometen un plazo de respuesta, no dan métricas que nadie mide y no nombran destinos o integraciones que no existen.'
   constrains:
+  - frontend
   - step-10
   - step-12
 - id: INV-7
@@ -42,3 +43,8 @@ invariants:
   constrains:
   - step-13
   - step-14
+- id: INV-8
+  statement: 'La sexta pregunta frecuente presenta los servicios de TBO: su respuesta nombra landing pages, e-commerce, aplicaciones web, rediseños o migraciones, automatización con IA y otros proyectos por evaluar, los mismos tipos de proyecto que ofrece la captura, y se puede leer sin completar ningún dato.'
+  constrains:
+  - step-11
+  - step-12

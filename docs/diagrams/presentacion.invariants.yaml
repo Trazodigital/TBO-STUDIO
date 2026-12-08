@@ -37,3 +37,8 @@ invariants:
   constrains:
   - step-11
   - step-12
+- id: INV-8
+  statement: 'Toda la página sigue la estética Silk Veil Liquid Glass del prototipo: viñeta oscura sobre el video, texto #EAF1F5, acentos #0D9488, #06B6D4, #3B82F6 y #34D399, y tarjetas de cristal translúcido con desenfoque, de 28 px de radio en el formulario, el panel de voz y las ventajas; usa sólo fuentes del sistema (Helvetica Neue, Helvetica, Arial, sans-serif), sin cargar fuentes de terceros.'
+  constrains:
+  - frontend
+  - step-2
