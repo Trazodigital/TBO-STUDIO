@@ -73,6 +73,22 @@ than deleting one, so a missing answer stays visible.
 
 No findings for v5.7.0 (9c4321c). On this pin on 2026-12-03: `read_config_tool` reports the configuration valid and `resolve_stage_tool` reports no failing finding; the CI workflow again matches its template but for the product's Node and `npm ci` lines. FB-16 (found on v5.5.0 on PR #34's branch, alexxo/ASPICE_agent#28) is fixed in v5.7.0 by the maintainer's answer (D127 A, long review records posted in parts) — only read so far: it is run when the reviewer agent posts its approval of PR #34. v5.5.2 fixes FB-14, verified by running and its workaround removed (see its follow-up); it also says it fixes FB-12, FB-13 and FB-15, not re-verified on this pin. The other changes of v5.5.1 to v5.6.1 (cost labels, sessions ending on a stop signal, the approver bot, the red runs kept between commits) are not yet exercised by this product.
 
+### FB-19 — A pull request that changes only the approver_bot's intent brief needs no person's approval, so the red lines the bot decides by can change without the person
+
+- **Date:** 2026-12-07
+- **Framework version:** v5.7.0 @ 9c4321c
+- **Status:** reported
+- **Issue:** https://github.com/alexxo/ASPICE_agent/issues/48
+
+**Impact on this product** — found by the reviewer agent on PR #43, which
+adopts the approver_bot. That pull request waits for a person, since it also
+changes the settings; a later one that changes only the brief would not.
+
+**Workaround applied** — none in the gates. `docs/approver_bot_intent-brief.md`
+states the rule in words: whoever changes the brief asks for a person's
+approval. Remove its note on the gates when a framework release asks a person
+for a change of the brief.
+
 ### FB-18 — A Drops-check line cannot name a test whose name has a space, so a changed vitest test of a built unit can never pass verify_test_first_gate
 
 - **Date:** 2026-12-04
