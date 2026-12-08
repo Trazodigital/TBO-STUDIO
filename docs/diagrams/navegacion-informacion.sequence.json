@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "TBO Studio — Navegación, ventajas y preguntas",
+    "quality_profile": "showcase",
+    "column_fit": "spread",
+    "viewBox": [
+      1700,
+      916
+    ]
+  },
+  "participants": [
+    {
+      "id": "visitor",
+      "type": "external",
+      "label": "Visitante"
+    },
+    {
+      "id": "frontend",
+      "type": "frontend",
+      "label": "frontend"
+    }
+  ],
+  "messages": [
+    {
+      "id": "step-1",
+      "from": "visitor",
+      "to": "frontend",
+      "y": 180,
+      "label": "Pulsa un enlace de la navbar o del footer",
+      "variant": "default"
+    },
+    {
+      "id": "step-2",
+      "from": "frontend",
+      "to": "visitor",
+      "y": 218,
+      "label": "Desplaza a inicio, captura, ventajas o preguntas",
+      "variant": "return"
+    },
+    {
+      "id": "step-3",
+      "from": "visitor",
+      "to": "frontend",
+      "y": 292,
+      "label": "Pulsa MENU o el botón de hamburguesa",
+      "variant": "default"
+    },
+    {
+      "id": "step-4",
+      "from": "frontend",
+      "to": "visitor",
+      "y": 330,
+      "label": "Abre el menú y bloquea el scroll de la página",
+      "variant": "return"
+    },
+    {
+      "id": "step-5",
+      "from": "visitor",
+      "to": "frontend",
+      "y": 368,
+      "label": "Elige una sección",
+      "variant": "default"
+    },
+    {
+      "id": "step-6",
+      "from": "frontend",
+      "to": "visitor",
+      "y": 406,
+      "label": "Cierra el menú y desplaza a la sección",
+      "variant": "return"
+    },
+    {
+      "id": "step-7",
+      "from": "visitor",
+      "to": "frontend",
+      "y": 444,
+      "label": "Alternativa: pulsa Cerrar o Escape",
+      "variant": "default"
+    },
+    {
+      "id": "step-8",
+      "from": "frontend",
+      "to": "visitor",
+      "y": 482,
+      "label": "Cierra el menú en la misma posición",
+      "variant": "return"
+    },
+    {
+      "id": "step-9",
+      "from": "visitor",
+      "to": "frontend",
+      "y": 556,
+      "label": "Llega a ventajas",
+      "variant": "default"
+    },
+    {
+      "id": "step-10",
+      "from": "frontend",
+      "to": "visitor",
+      "y": 594,
+      "label": "Muestra tres tarjetas: Velocidad, Privacidad, Rendimiento",
+      "variant": "return"
+    },
+    {
+      "id": "step-11",
+      "from": "visitor",
+      "to": "frontend",
+      "y": 632,
+      "label": "Pulsa una pregunta frecuente",
+      "variant": "default"
+    },
+    {
+      "id": "step-12",
+      "from": "frontend",
+      "to": "visitor",
+      "y": 670,
+      "label": "Abre su respuesta y cierra la anterior",
+      "variant": "return"
+    },
+    {
+      "id": "step-13",
+      "from": "visitor",
+      "to": "frontend",
+      "y": 744,
+      "label": "Pulsa un enlace de GitHub",
+      "variant": "default"
+    },
+    {
+      "id": "step-14",
+      "from": "frontend",
+      "to": "visitor",
+      "y": 782,
+      "label": "Abre el perfil en otra pestaña; conserva la consulta",
+      "variant": "return"
+    }
+  ],
+  "segments": [
+    {
+      "from": 150,
+      "to": 238,
+      "label": "1 · Enlaces internos"
+    },
+    {
+      "from": 262,
+      "to": 502,
+      "label": "2 · Menú a pantalla completa"
+    },
+    {
+      "from": 526,
+      "to": 690,
+      "label": "3 · Ventajas y preguntas"
+    },
+    {
+      "from": 714,
+      "to": 802,
+      "label": "4 · Footer"
+    }
+  ]
+}

@@ -67,7 +67,7 @@ invariants:
   - macro-14
   - macro-15
 - id: INV-11
-  statement: Al entrar ya se presentan DATOS DE CONTACTO y panel de voz con orbe en reposo (solving); no hay un paso adicional obligatorio de elegir una ruta antes de mostrar el formulario y ambas vías alimentan el estado compartido.
+  statement: La presentación que precede a captura se detalla en presentacion y navegacion-informacion; al llegar a captura ya se presentan DATOS DE CONTACTO y panel de voz con orbe en reposo (solving), y no hay un paso adicional obligatorio de elegir una ruta antes de mostrar el formulario y ambas vías alimentan el estado compartido.
   constrains:
   - macro-1
   - macro-2

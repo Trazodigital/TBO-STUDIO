@@ -1,0 +1,44 @@
+diagram: navegacion-informacion
+invariants:
+- id: INV-1
+  statement: 'Los enlaces internos de la navbar, el menú y el footer apuntan sólo a #inicio, #captura, #ventajas y #preguntas, y cada uno de esos destinos existe en la página.'
+  constrains:
+  - step-1
+  - step-2
+  - step-5
+  - step-6
+- id: INV-2
+  statement: 'La navbar muestra TBO STUDIO, INICIO, FORMULARIO & VOZ, VENTAJAS, PREGUNTAS y MENU; aparece con una entrada escalonada, no es fija y sale de la pantalla con el scroll. Por debajo de 1024 px los enlaces de sección se alcanzan con el botón de hamburguesa.'
+  constrains:
+  - step-1
+  - step-3
+- id: INV-3
+  statement: 'Mientras el menú está abierto la página no se desplaza; elegir sección, pulsar Cerrar o pulsar Escape lo cierran y devuelven el scroll. Con el menú cerrado, Escape no tiene efecto en la navegación.'
+  constrains:
+  - step-4
+  - step-6
+  - step-7
+  - step-8
+- id: INV-4
+  statement: 'Navegar, abrir o cerrar el menú y abrir preguntas no cambian los datos de la captura, no inician ni cierran la voz y no envían la solicitud.'
+  constrains:
+  - frontend
+  - step-2
+  - step-4
+  - step-8
+  - step-12
+- id: INV-5
+  statement: 'Hay cinco preguntas frecuentes, la primera abierta al cargar y como máximo una abierta; pulsar la que está abierta la cierra.'
+  constrains:
+  - step-11
+  - step-12
+- id: INV-6
+  statement: 'Los textos de ventajas, preguntas y footer sólo afirman lo que el producto hace: no prometen un plazo de respuesta, no dan métricas que nadie mide y no nombran destinos o integraciones que no existen.'
+  constrains:
+  - step-10
+  - step-12
+- id: INV-7
+  statement: 'Los únicos enlaces externos son https://github.com/Trazodigital y https://github.com/MFei8ht, en el footer; no existe ningún elemento con aspecto de enlace sin destino. Se abren en otra pestaña para no perder una consulta a medio completar.'
+  constrains:
+  - step-13
+  - step-14

@@ -1,7 +1,7 @@
 diagram: contacto
 invariants:
 - id: INV-1
-  statement: Al abrir el sitio o navegar a consulta, frontend ya muestra DATOS DE CONTACTO con name obligatorio y phone y company opcionales, sin un paso posterior que solicite abrir esos campos.
+  statement: Al llegar a la consulta desde la presentación, por scroll, enlace o flecha, frontend ya muestra DATOS DE CONTACTO con name obligatorio y phone y company opcionales, sin un paso posterior que solicite abrir esos campos.
   constrains:
   - step-1
   - step-2

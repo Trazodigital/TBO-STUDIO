@@ -1,0 +1,39 @@
+diagram: presentacion
+invariants:
+- id: INV-1
+  statement: 'El orden de la página es navbar, tres paneles narrativos, captura, ventajas, preguntas frecuentes y footer; los paneles dicen, en este orden, TBO STUDIO con Captura leads en tiempo real, ESTA WEB AHORA ESCUCHA. y LA VOZ DEL FUTURO, TRABAJANDO HOY.'
+  constrains:
+  - step-2
+  - step-5
+  - step-9
+- id: INV-2
+  statement: 'El video de fondo se reproduce en bucle, sin sonido y a velocidad 0.34 detrás de toda la página; si no carga o el navegador impide reproducirlo, queda el fondo #0D1722 y ningún texto, enlace ni campo deja de estar disponible.'
+  constrains:
+  - step-2
+  - step-3
+- id: INV-3
+  statement: 'El paso entre dos paneles narrativos muestra un destello de niebla clara con desenfoque y un leve zoom del video mientras un texto se desvanece y aparece el otro; el fundido ocurre sólo entre paneles narrativos, al avanzar y al retroceder, y termina con el video nítido.'
+  constrains:
+  - step-4
+  - step-5
+- id: INV-4
+  statement: 'Un gesto de rueda o un deslizamiento avanza o retrocede un solo panel narrativo; el teclado y la barra de desplazamiento también permiten recorrer la página completa.'
+  constrains:
+  - step-4
+  - step-5
+- id: INV-5
+  statement: 'El segundo y el tercer panel tienen como único botón uno circular con flecha hacia abajo, abajo a la derecha, y el primero conserva su flecha circular hacia la derecha; las tres flechas llevan a la captura.'
+  constrains:
+  - step-6
+  - step-7
+- id: INV-6
+  statement: 'El centrado nunca impide leer o alcanzar un campo, botón o texto de una sección más alta que la ventana, ni mueve la página mientras el visitante escribe en la captura.'
+  constrains:
+  - step-8
+  - step-9
+  - step-10
+- id: INV-7
+  statement: 'Con movimiento reducido el video queda en pausa y no hay destello, desenfoque, zoom, centrado animado, desplazamiento animado ni entradas animadas en ninguna parte de la página, y el orbe se muestra quieto sin dejar de indicar el estado de la voz; la preferencia se aplica al cargar y al cambiarla con la página abierta, sin perder los datos de la captura.'
+  constrains:
+  - step-11
+  - step-12

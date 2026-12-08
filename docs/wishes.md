@@ -17,8 +17,8 @@ Este archivo registra deseos, no requisitos aprobados ni integraciones verificad
 
 ```yaml wish
 id: W-01
-statement: Conocer los servicios de TBO e iniciar una consulta de proyecto.
-source: Cliente TBO — S1; contexto auxiliar S2
+statement: Conocer TBO y sus servicios en una página de presentación e iniciar desde ella una consulta de proyecto.
+source: Cliente TBO — S1; contexto auxiliar S2; ampliado por la solicitud de cambio 44
 kind: behaviour
 ```
 
@@ -267,7 +267,65 @@ Pulsar micrófono en captura bloquea activaciones mientras inicia y solicita get
 
 ## Precisiones de alcance preservadas
 
-- **W-01:** Entender qué ofrece TBO y encontrar cómo iniciar una consulta sobre landing pages, e-commerce, aplicaciones web, rediseños o migraciones, automatización con IA u otros proyectos por evaluar.
+- **W-01:** Entender qué ofrece TBO en la página de presentación y encontrar en ella, por scroll, navegación o flechas, cómo iniciar una consulta sobre landing pages, e-commerce, aplicaciones web, rediseños o migraciones, automatización con IA u otros proyectos por evaluar.
 - **W-17:** Limitar el producto a captación y precalificación informativa sin CRM propio, dashboard comercial, cuentas de clientes, pagos, scoring de leads, cotizaciones automáticas ni propuestas comerciales autónomas.
 - **W-18:** Conservar como referencia arquitectónica documentada la separación hexagonal de frontend, token-issuer, lead-submitter y composition-root sin tratar el formulario, panel de voz u orbe como módulos independientes ni añadir una base de datos propia.
 - **W-19:** Separar la definición del producto de la futura decisión de stack y despliegue, pues Vercel es antecedente histórico y Hostinger una alternativa no decidida.
+
+## Solicitud de cambio 44: landing completa
+
+El cliente pidió adoptar la landing del prototipo (S3) con ajustes propios, y `MFei8ht` aprobó el cambio el 2026-12-08. El prototipo es la referencia visual; donde esta sección difiere de él, manda esta sección. El comportamiento acordado en W-02 a W-22 no cambia.
+
+```yaml wish
+id: W-23
+statement: Recorrer una presentación visual de TBO que avanza y se centra a medida que me desplazo.
+source: Cliente TBO — solicitud de cambio 44
+kind: behaviour
+```
+
+```yaml wish
+id: W-24
+statement: Llegar a cualquier sección desde la navegación, sin encontrar enlaces que no llevan a ningún sitio.
+source: Cliente TBO — solicitud de cambio 44
+kind: behaviour
+```
+
+```yaml wish
+id: W-25
+statement: Conocer las ventajas y resolver dudas frecuentes con textos breves que sólo afirman lo que el producto hace.
+source: Cliente TBO — solicitud de cambio 44
+kind: behaviour
+```
+
+```yaml wish
+id: W-26
+statement: Reconocer el estado de la voz en un panel limpio, con el orbe, su estado y el micrófono.
+source: Cliente TBO — solicitud de cambio 44
+kind: behaviour
+```
+
+```yaml wish
+id: W-27
+statement: Usar la página completa sin animaciones cuando pido movimiento reducido.
+source: Cliente TBO — solicitud de cambio 44
+kind: behaviour
+```
+
+```yaml wish
+id: W-28
+statement: Conservar la estética Silk Veil Liquid Glass del prototipo con el video del cliente y fuentes del sistema, sin recursos visuales de terceros.
+source: Cliente TBO — solicitud de cambio 44
+kind: constraint
+```
+
+### Precisiones del cliente para la landing
+
+- **Orden:** navbar, tres paneles narrativos, captura, ventajas, preguntas frecuentes y footer.
+- **Narrativa (W-23):** "TBO STUDIO" con "Captura leads en tiempo real"; "ESTA WEB AHORA ESCUCHA."; "LA VOZ DEL FUTURO, TRABAJANDO HOY.". El segundo y el tercer panel llevan sólo un botón circular con flecha hacia abajo, abajo a la derecha. El tercero no lleva "Probar el formulario". Entre paneles se conserva el fundido de niebla del prototipo.
+- **Scroll (W-23):** la página centra suavemente cada sección de pantalla completa. Una sección más alta que la ventana se recorre con scroll normal.
+- **Navbar y menú (W-24):** TBO STUDIO, INICIO, FORMULARIO & VOZ, VENTAJAS, PREGUNTAS y MENU, sin NEWS. La navbar no es fija: sale de la pantalla con el scroll, como en el prototipo. El menú a pantalla completa se cierra también con Escape.
+- **Enlaces (W-24):** los internos apuntan sólo a `#inicio`, `#captura`, `#ventajas` y `#preguntas`. Los únicos externos son https://github.com/Trazodigital y https://github.com/MFei8ht, en el footer. No hay enlaces legales ni de redes sociales.
+- **Textos (W-25):** sin las píldoras "Diferenciales Clave" y "Claridad Total", sin promesas de plazo de respuesta (W-13) y sin métricas que nadie mide. La redacción propuesta está en la solicitud de cambio 44 y se aprueba en el checkpoint 2.
+- **Panel de voz (W-26):** sin encabezado, sin la píldora "Gemini Live" y sin cuadro de texto. Conectando, el error de voz y la confirmación de una propuesta aparecen sólo cuando ocurren.
+- **Movimiento reducido (W-27):** vale para toda la página, también si la preferencia se activa después de cargar.
+- **Recursos (W-28):** el cliente confirmó el 2026-12-08 que el video de fondo es suyo y que se puede publicar en el repositorio público.

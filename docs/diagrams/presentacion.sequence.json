@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "TBO Studio — Presentación y recorrido por scroll",
+    "quality_profile": "showcase",
+    "column_fit": "spread",
+    "viewBox": [
+      1400,
+      840
+    ]
+  },
+  "participants": [
+    {
+      "id": "visitor",
+      "type": "external",
+      "label": "Visitante"
+    },
+    {
+      "id": "frontend",
+      "type": "frontend",
+      "label": "frontend"
+    }
+  ],
+  "messages": [
+    {
+      "id": "step-1",
+      "from": "visitor",
+      "to": "frontend",
+      "y": 180,
+      "label": "Abre el sitio",
+      "variant": "default"
+    },
+    {
+      "id": "step-2",
+      "from": "frontend",
+      "to": "visitor",
+      "y": 218,
+      "label": "Panel TBO STUDIO sobre el video de fondo; navbar arriba",
+      "variant": "return"
+    },
+    {
+      "id": "step-3",
+      "from": "frontend",
+      "to": "visitor",
+      "y": 256,
+      "label": "Si el video falla o no arranca: fondo oscuro, contenido completo",
+      "variant": "return"
+    },
+    {
+      "id": "step-4",
+      "from": "visitor",
+      "to": "frontend",
+      "y": 330,
+      "label": "Avanza o retrocede un panel con el scroll",
+      "variant": "default"
+    },
+    {
+      "id": "step-5",
+      "from": "frontend",
+      "to": "visitor",
+      "y": 368,
+      "label": "Fundido de niebla; centra el panel contiguo",
+      "variant": "return"
+    },
+    {
+      "id": "step-6",
+      "from": "visitor",
+      "to": "frontend",
+      "y": 406,
+      "label": "Pulsa la flecha del panel",
+      "variant": "default"
+    },
+    {
+      "id": "step-7",
+      "from": "frontend",
+      "to": "visitor",
+      "y": 444,
+      "label": "Desplaza a la captura",
+      "variant": "return"
+    },
+    {
+      "id": "step-8",
+      "from": "visitor",
+      "to": "frontend",
+      "y": 518,
+      "label": "Sigue el scroll después de la narrativa",
+      "variant": "default"
+    },
+    {
+      "id": "step-9",
+      "from": "frontend",
+      "to": "visitor",
+      "y": 556,
+      "label": "Sección de pantalla completa: la centra suavemente",
+      "variant": "return"
+    },
+    {
+      "id": "step-10",
+      "from": "frontend",
+      "to": "visitor",
+      "y": 594,
+      "label": "Sección más alta que la ventana: scroll normal",
+      "variant": "return"
+    },
+    {
+      "id": "step-11",
+      "from": "visitor",
+      "to": "frontend",
+      "y": 668,
+      "label": "Pide movimiento reducido, antes o después de cargar",
+      "variant": "default"
+    },
+    {
+      "id": "step-12",
+      "from": "frontend",
+      "to": "visitor",
+      "y": 706,
+      "label": "Video en pausa, sin animaciones; todo el contenido visible",
+      "variant": "return"
+    }
+  ],
+  "segments": [
+    {
+      "from": 150,
+      "to": 276,
+      "label": "1 · Apertura"
+    },
+    {
+      "from": 300,
+      "to": 464,
+      "label": "2 · Narrativa de tres paneles"
+    },
+    {
+      "from": 488,
+      "to": 614,
+      "label": "3 · Secciones siguientes"
+    },
+    {
+      "from": 638,
+      "to": 726,
+      "label": "4 · Alternativa: movimiento reducido"
+    }
+  ]
+}

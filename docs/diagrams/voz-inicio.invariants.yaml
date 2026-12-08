@@ -70,3 +70,11 @@ invariants:
   - step-10
   - step-13
   - step-14
+- id: INV-13
+  statement: 'En captura, el panel de voz en reposo muestra únicamente el orbe (solving), MODO REPOSO ACTIVO y el botón de micrófono, y con la sesión lista únicamente el orbe (listening), ESCUCHANDO VOZ ACTIVA y el botón; no lleva encabezado, distintivo del proveedor ni cuadro de texto, y conectando, el error de voz y la confirmación de una propuesta aparecen en el panel sólo mientras ocurren.'
+  constrains:
+  - frontend
+  - step-1
+  - step-4
+  - step-13
+  - step-17
