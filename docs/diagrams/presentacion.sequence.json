@@ -1,0 +1,257 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "TBO Studio — Landing: presentación, navegación e información",
+    "quality_profile": "showcase",
+    "column_fit": "spread",
+    "viewBox": [
+      1700,
+      1094
+    ]
+  },
+  "participants": [
+    {
+      "id": "visitor",
+      "type": "external",
+      "label": "Visitante"
+    },
+    {
+      "id": "frontend",
+      "type": "frontend",
+      "label": "frontend"
+    }
+  ],
+  "messages": [
+    {
+      "id": "step-1",
+      "from": "visitor",
+      "to": "frontend",
+      "y": 174,
+      "label": "Abre el sitio",
+      "variant": "default"
+    },
+    {
+      "id": "step-2",
+      "from": "frontend",
+      "to": "visitor",
+      "y": 202,
+      "label": "Panel TBO STUDIO sobre el video de fondo; navbar arriba",
+      "variant": "return"
+    },
+    {
+      "id": "step-3",
+      "from": "frontend",
+      "to": "visitor",
+      "y": 230,
+      "label": "Si el video falla o no arranca: fondo oscuro, contenido completo",
+      "variant": "return"
+    },
+    {
+      "id": "step-4",
+      "from": "visitor",
+      "to": "frontend",
+      "y": 258,
+      "label": "Avanza o retrocede un panel con el scroll",
+      "variant": "default"
+    },
+    {
+      "id": "step-5",
+      "from": "frontend",
+      "to": "visitor",
+      "y": 286,
+      "label": "Fundido de niebla; centra el panel contiguo",
+      "variant": "return"
+    },
+    {
+      "id": "step-6",
+      "from": "visitor",
+      "to": "frontend",
+      "y": 314,
+      "label": "Pulsa la flecha del segundo o del tercer panel",
+      "variant": "default"
+    },
+    {
+      "id": "step-7",
+      "from": "frontend",
+      "to": "visitor",
+      "y": 342,
+      "label": "Desplaza a la captura",
+      "variant": "return"
+    },
+    {
+      "id": "step-8",
+      "from": "visitor",
+      "to": "frontend",
+      "y": 404,
+      "label": "Baja o sube por las secciones siguientes",
+      "variant": "default"
+    },
+    {
+      "id": "step-9",
+      "from": "frontend",
+      "to": "visitor",
+      "y": 432,
+      "label": "Sección que cabe en la ventana: la centra suavemente",
+      "variant": "return"
+    },
+    {
+      "id": "step-10",
+      "from": "frontend",
+      "to": "visitor",
+      "y": 460,
+      "label": "Sección más alta que la ventana: scroll libre",
+      "variant": "return"
+    },
+    {
+      "id": "step-11",
+      "from": "visitor",
+      "to": "frontend",
+      "y": 488,
+      "label": "Pide movimiento reducido, antes o después de cargar",
+      "variant": "default"
+    },
+    {
+      "id": "step-12",
+      "from": "frontend",
+      "to": "visitor",
+      "y": 516,
+      "label": "Video en pausa, sin animaciones; todo el contenido visible",
+      "variant": "return"
+    },
+    {
+      "id": "step-13",
+      "from": "visitor",
+      "to": "frontend",
+      "y": 578,
+      "label": "Pulsa un enlace de la navbar o del footer",
+      "variant": "default"
+    },
+    {
+      "id": "step-14",
+      "from": "frontend",
+      "to": "visitor",
+      "y": 606,
+      "label": "Desplaza a inicio, captura, ventajas o preguntas",
+      "variant": "return"
+    },
+    {
+      "id": "step-15",
+      "from": "visitor",
+      "to": "frontend",
+      "y": 634,
+      "label": "Pulsa MENU o el botón de hamburguesa",
+      "variant": "default"
+    },
+    {
+      "id": "step-16",
+      "from": "frontend",
+      "to": "visitor",
+      "y": 662,
+      "label": "Abre el menú a pantalla completa y bloquea el scroll",
+      "variant": "return"
+    },
+    {
+      "id": "step-17",
+      "from": "visitor",
+      "to": "frontend",
+      "y": 690,
+      "label": "Elige una sección",
+      "variant": "default"
+    },
+    {
+      "id": "step-18",
+      "from": "frontend",
+      "to": "visitor",
+      "y": 718,
+      "label": "Cierra el menú y desplaza a la sección",
+      "variant": "return"
+    },
+    {
+      "id": "step-19",
+      "from": "visitor",
+      "to": "frontend",
+      "y": 746,
+      "label": "Alternativa: pulsa Cerrar o Escape",
+      "variant": "default"
+    },
+    {
+      "id": "step-20",
+      "from": "frontend",
+      "to": "visitor",
+      "y": 774,
+      "label": "Cierra el menú en la misma posición",
+      "variant": "return"
+    },
+    {
+      "id": "step-21",
+      "from": "visitor",
+      "to": "frontend",
+      "y": 836,
+      "label": "Llega a ventajas",
+      "variant": "default"
+    },
+    {
+      "id": "step-22",
+      "from": "frontend",
+      "to": "visitor",
+      "y": 864,
+      "label": "Muestra tres tarjetas: Velocidad, Privacidad, Rendimiento",
+      "variant": "return"
+    },
+    {
+      "id": "step-23",
+      "from": "visitor",
+      "to": "frontend",
+      "y": 892,
+      "label": "Pulsa una pregunta frecuente",
+      "variant": "default"
+    },
+    {
+      "id": "step-24",
+      "from": "frontend",
+      "to": "visitor",
+      "y": 920,
+      "label": "Abre su respuesta y cierra la anterior",
+      "variant": "return"
+    },
+    {
+      "id": "step-25",
+      "from": "visitor",
+      "to": "frontend",
+      "y": 948,
+      "label": "Pulsa un enlace de GitHub",
+      "variant": "default"
+    },
+    {
+      "id": "step-26",
+      "from": "frontend",
+      "to": "visitor",
+      "y": 976,
+      "label": "Abre el perfil en otra pestaña; conserva la consulta",
+      "variant": "return"
+    }
+  ],
+  "segments": [
+    {
+      "from": 150,
+      "to": 356,
+      "label": "1 · Apertura y narrativa de tres paneles"
+    },
+    {
+      "from": 380,
+      "to": 530,
+      "label": "2 · Secciones siguientes / alternativa: movimiento reducido"
+    },
+    {
+      "from": 554,
+      "to": 788,
+      "label": "3 · Enlaces internos y menú a pantalla completa"
+    },
+    {
+      "from": 812,
+      "to": 990,
+      "label": "4 · Ventajas, preguntas y footer"
+    }
+  ]
+}

@@ -70,3 +70,11 @@ invariants:
   - step-10
   - step-13
   - step-14
+- id: INV-13
+  statement: 'En captura, el panel de voz en reposo sin un fallo previo muestra únicamente el orbe (solving), MODO REPOSO ACTIVO y el botón de micrófono, y con la sesión lista y sin confirmación de propuesta pendiente únicamente el orbe (listening), ESCUCHANDO VOZ ACTIVA y el botón; no lleva encabezado, distintivo del proveedor ni cuadro de texto, y conectando y la confirmación de una propuesta aparecen en el panel sólo mientras ocurren. Tras un fallo de voz, el aviso recuperable acompaña en captura al orbe en reposo y permanece hasta la siguiente pulsación del micrófono. Fuera de captura, en revisión, envío y solicitud aceptada, el panel conserva el mismo aspecto limpio con el orbe en reposo, sin botón de micrófono.'
+  constrains:
+  - frontend
+  - step-1
+  - step-4
+  - step-13
+  - step-17

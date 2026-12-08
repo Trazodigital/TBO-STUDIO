@@ -53,7 +53,7 @@
       "from": "visitor",
       "to": "frontend",
       "y": 180,
-      "label": "Entra a captura",
+      "label": "Abre el sitio y llega a captura",
       "variant": "default"
     },
     {
@@ -61,7 +61,7 @@
       "from": "frontend",
       "to": "visitor",
       "y": 210,
-      "label": "Presenta DATOS DE CONTACTO y panel de voz; orbe en reposo (solving)",
+      "label": "Presenta DATOS DE CONTACTO y panel de voz en reposo (solving)",
       "variant": "return"
     },
     {

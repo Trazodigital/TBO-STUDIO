@@ -1,0 +1,120 @@
+diagram: presentacion
+invariants:
+- id: INV-1
+  statement: 'El orden de la página es navbar, tres paneles narrativos, captura, ventajas, preguntas frecuentes y footer; los paneles dicen, en este orden, TBO STUDIO con Captura leads en tiempo real, ESTA WEB AHORA ESCUCHA. y LA VOZ DEL FUTURO, TRABAJANDO HOY.'
+  constrains:
+  - step-2
+  - step-5
+  - step-9
+- id: INV-2
+  statement: 'El video de fondo se reproduce en bucle, sin sonido y a velocidad 0.34 detrás de toda la página; si no carga o el navegador impide reproducirlo, queda el fondo #0D1722 y ningún texto, enlace ni campo deja de estar disponible.'
+  constrains:
+  - step-2
+  - step-3
+- id: INV-3
+  statement: 'El paso entre dos paneles narrativos muestra un destello de niebla clara con desenfoque y un leve zoom del video mientras un texto se desvanece y aparece el otro; el fundido ocurre sólo entre paneles narrativos, al avanzar y al retroceder, y termina con el video nítido.'
+  constrains:
+  - step-4
+  - step-5
+- id: INV-4
+  statement: 'Dentro de los tres paneles narrativos, un gesto de rueda o un deslizamiento avanza o retrocede un solo panel; en el resto de la página y en los controles internos, como GlassSelect y el textarea del mensaje, el scroll nativo no se intercepta. El teclado y la barra de desplazamiento también permiten recorrer la página completa.'
+  constrains:
+  - step-4
+  - step-5
+  - step-8
+- id: INV-5
+  statement: 'El segundo y el tercer panel tienen como único botón uno circular con flecha hacia abajo, abajo a la derecha, que lleva a la captura; el primer panel no tiene ningún botón.'
+  constrains:
+  - step-2
+  - step-6
+  - step-7
+- id: INV-6
+  statement: 'El centrado automático nunca impide leer o alcanzar un campo, botón o texto de una sección más alta que la ventana, ni mueve la página mientras el foco o la interacción del visitante están dentro de la sección de consulta: captura, selector de opciones, voz, confirmación de una propuesta, revisión del brief o envío.'
+  constrains:
+  - step-8
+  - step-9
+  - step-10
+- id: INV-7
+  statement: 'Con movimiento reducido el video queda en pausa y no hay destello, desenfoque del fundido, zoom, centrado animado, desplazamiento animado ni entradas animadas en ninguna parte de la página; el orbe queda quieto, sin animación ni cambio de escala al pasar el puntero, y el panel de voz sigue indicando el estado de la voz. La preferencia se aplica al cargar y al cambiarla con la página abierta, sin perder los datos de la captura.'
+  constrains:
+  - step-11
+  - step-12
+- id: INV-8
+  statement: 'Toda la página sigue la estética Silk Veil Liquid Glass del prototipo: viñeta oscura sobre el video, texto #EAF1F5, acentos #0D9488, #06B6D4, #3B82F6 y #34D399, y tarjetas de cristal translúcido con desenfoque, de 28 px de radio en el formulario, el panel de voz y las ventajas; usa sólo fuentes del sistema (Helvetica Neue, Helvetica, Arial, sans-serif), sin cargar fuentes de terceros.'
+  constrains:
+  - frontend
+  - step-2
+- id: INV-9
+  statement: 'Los enlaces internos de la navbar, el menú y el footer apuntan sólo a #inicio, #captura, #ventajas y #preguntas, y cada uno de esos destinos existe en la página.'
+  constrains:
+  - step-13
+  - step-14
+  - step-17
+  - step-18
+- id: INV-10
+  statement: 'Desde 1024 px la navbar muestra únicamente TBO STUDIO, INICIO, FORMULARIO & VOZ, VENTAJAS, PREGUNTAS y MENU, sin NEWS; por debajo de 1024 px los enlaces de sección no se muestran y se alcanzan con el botón de hamburguesa. La navbar aparece con una entrada escalonada, no es fija y sale de la pantalla con el scroll.'
+  constrains:
+  - step-13
+  - step-15
+- id: INV-11
+  statement: 'El menú ocupa la pantalla completa y sus enlaces aparecen con una entrada escalonada. Mientras está abierto la página no se desplaza; elegir sección, pulsar Cerrar o pulsar Escape lo cierran y devuelven el scroll. Con el menú cerrado, Escape no tiene efecto en la navegación.'
+  constrains:
+  - step-16
+  - step-18
+  - step-19
+  - step-20
+- id: INV-12
+  statement: 'Navegar, abrir o cerrar el menú y abrir preguntas no cambian los datos de la captura, no inician ni cierran la voz y no envían la solicitud.'
+  constrains:
+  - frontend
+  - step-14
+  - step-16
+  - step-20
+  - step-24
+- id: INV-13
+  statement: 'Hay seis preguntas frecuentes, la primera abierta al cargar y como máximo una abierta; pulsar la que está abierta la cierra.'
+  constrains:
+  - step-23
+  - step-24
+- id: INV-14
+  statement: 'Los textos de toda la página, incluidos los de la captura, sólo afirman lo que el producto hace: no prometen un plazo de respuesta, no dan métricas que nadie mide y no nombran destinos o integraciones que no existen.'
+  constrains:
+  - frontend
+  - step-22
+  - step-24
+- id: INV-15
+  statement: 'Los únicos enlaces externos son https://github.com/Trazodigital y https://github.com/MFei8ht, en el footer; no existe ningún elemento con aspecto de enlace sin destino. Se abren en otra pestaña para no perder una consulta a medio completar.'
+  constrains:
+  - step-25
+  - step-26
+- id: INV-16
+  statement: 'La sexta pregunta frecuente presenta los servicios de TBO: su respuesta nombra landing pages, e-commerce, aplicaciones web, rediseños o migraciones, automatización con IA y otros proyectos por evaluar, los mismos tipos de proyecto que ofrece la captura, y se puede leer sin completar ningún dato.'
+  constrains:
+  - step-23
+  - step-24
+- id: INV-17
+  statement: 'Al bajar o subir, toda sección cuya altura cabe en la ventana se acomoda suavemente hasta quedar centrada, y una sección más alta que la ventana se recorre con scroll libre; el footer, al final de la página, siempre se puede alcanzar y leer completo.'
+  constrains:
+  - step-8
+  - step-9
+  - step-10
+- id: INV-18
+  statement: 'Desde 1024 px la sección de consulta tiene dos columnas: el formulario Inicia una consulta a la izquierda, al 72 %, y el panel de voz a la derecha, al 28 %. Por debajo de 1024 px se apilan, primero el formulario y después el panel de voz.'
+  constrains:
+  - frontend
+  - step-7
+- id: INV-19
+  statement: 'La sección de ventajas muestra únicamente el título ¿Por qué elegir TBO Studio? y tres tarjetas, cada una con icono, etiqueta, título y texto, que aparecen al entrar en pantalla; no lleva la píldora Diferenciales Clave, subtítulo ni Conoce más.'
+  constrains:
+  - step-21
+  - step-22
+- id: INV-20
+  statement: 'La sección de preguntas frecuentes muestra únicamente su título y el acordeón de preguntas, sin la píldora Claridad Total.'
+  constrains:
+  - step-23
+  - step-24
+- id: INV-21
+  statement: 'El footer contiene únicamente la marca TBO STUDIO, una frase breve, los enlaces internos a las cuatro secciones, el copyright de Trazodigital y los dos enlaces a GitHub; no lleva la cápsula verde de estado, las columnas Solución, Arquitectura y Legal, ni enlaces a redes sociales.'
+  constrains:
+  - step-13
+  - step-25

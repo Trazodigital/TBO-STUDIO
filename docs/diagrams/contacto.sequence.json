@@ -28,7 +28,7 @@
       "from": "visitor",
       "to": "frontend",
       "y": 180,
-      "label": "Abre sitio / navega a consulta",
+      "label": "Llega a la consulta: scroll, enlace o flecha",
       "variant": "default"
     },
     {

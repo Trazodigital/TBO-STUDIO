@@ -39,3 +39,8 @@ invariants:
   statement: La flecha única señala al iniciador y la etiqueta resume ambos sentidos del intercambio; en WSS llenar_campo viaja desde Gemini a frontend y toolResponse vuelve a Gemini.
   constrains:
   - voice-channel
+- id: INV-8
+  statement: 'frontend presenta TBO alrededor de la captura en la misma página: la presentación no añade componentes, servicios ni datos, no pide recursos visuales a terceros, y el fallo de cualquiera de sus recursos no impide iniciar ni completar la consulta.'
+  constrains:
+  - frontend
+  - capture

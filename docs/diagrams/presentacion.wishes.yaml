@@ -1,0 +1,46 @@
+diagram: presentacion
+links:
+  step-2:
+  - W-01
+  - W-23
+  step-5:
+  - W-23
+  step-7:
+  - W-01
+  step-9:
+  - W-23
+  step-12:
+  - W-27
+  step-14:
+  - W-01
+  - W-24
+  step-18:
+  - W-24
+  step-20:
+  - W-24
+  step-22:
+  - W-25
+  step-24:
+  - W-25
+  INV-2:
+  - W-28
+  INV-8:
+  - W-28
+  INV-14:
+  - W-25
+  INV-15:
+  - W-24
+  INV-16:
+  - W-01
+  - W-25
+  INV-17:
+  - W-23
+  INV-18:
+  - W-28
+  INV-19:
+  - W-25
+  INV-20:
+  - W-25
+  INV-21:
+  - W-24
+  - W-25
