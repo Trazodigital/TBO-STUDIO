@@ -561,7 +561,7 @@ threshold: == 100 %
 measurement_method:
   instrument: integration
   window: one test run
-  sample: every acceptance criterion (happy, edge, error) of REQ-0083, REQ-0084, REQ-0085, REQ-0086, REQ-0088, REQ-0089, REQ-0090, REQ-0091, REQ-0092, REQ-0094, REQ-0148, REQ-0149, REQ-0150, REQ-0151, REQ-0192, REQ-0193, REQ-0198, REQ-0199, REQ-0201; receiver available
+  sample: every acceptance criterion (happy, edge, error) of REQ-0083, REQ-0084, REQ-0085, REQ-0086, REQ-0088, REQ-0089, REQ-0090, REQ-0091, REQ-0092, REQ-0094, REQ-0148, REQ-0149, REQ-0150, REQ-0151, REQ-0192, REQ-0193, REQ-0198, REQ-0199, REQ-0201, REQ-0264; receiver available
 events:
 - tbo.voz_inicio.start
 - tbo.voz_inicio.end

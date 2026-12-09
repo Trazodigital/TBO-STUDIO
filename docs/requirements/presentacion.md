@@ -480,6 +480,10 @@ acceptance_criteria:
   when: el _visitante_ deja de desplazarse
   then: la página queda donde la dejó, sin _centrado automático_
 - case: edge
+  given: _movimiento reducido_ activo y menú cerrado
+  when: se pulsa MENU o el botón de hamburguesa
+  then: el menú ocupa la pantalla completa y todos sus enlaces se ven de inmediato
+- case: edge
   given: _movimiento reducido_ activo
   when: se miran las tarjetas de cristal
   then: conservan su desenfoque fijo
@@ -780,7 +784,7 @@ criticality: medium
 statement: MENU y el botón de hamburguesa abren el menú a pantalla completa.
 acceptance_criteria:
 - case: happy
-  given: menú cerrado
+  given: menú cerrado y página sin _movimiento reducido_
   when: se pulsa MENU o el botón de hamburguesa
   then: el menú ocupa la pantalla completa y sus enlaces aparecen uno tras otro
 - case: edge
@@ -1183,7 +1187,7 @@ acceptance_criteria:
   then: no aparecen
 - case: error
   given: página abierta, incluidos todos los estados de la consulta
-  when: se buscan destinos o integraciones inexistentes, como Google Sheets, Airtable, HubSpot o Notion
+  when: se buscan destinos o integraciones inexistentes, como Airtable, HubSpot o Notion
   then: no aparecen
 feasibility: Viable revisando los textos fijos de toda la página.
 size: S
@@ -1317,14 +1321,6 @@ acceptance_criteria:
   given: receptor disponible y _movimiento reducido_ activo
   when: se abre la página y el video queda en pausa
   then: emite tbo.presentacion.start y tbo.presentacion.end, no tbo.presentacion.error
-- case: edge
-  given: receptor disponible y datos escritos en la _captura_
-  when: se emite cualquiera de los tres eventos
-  then: no contiene datos personales, campos, audio ni credenciales
-- case: error
-  given: receptor que falla o no responde
-  when: se abre la página
-  then: la _presentación de TBO_ y la consulta funcionan igual
 feasibility: Viable con el receptor de telemetría existente; navegar y abrir preguntas no emiten eventos.
 size: S
 environment:
@@ -1344,4 +1340,68 @@ events:
 - tbo.presentacion.error
 watched_by:
 - 'Comprobación de integración: cada evento esperado y sus campos event, requirement y correlation_id; ausencia detectada hace fallar la prueba.'
+```
+
+## REQ-0266
+
+```yaml requirement
+uid: REQ-0266
+level: software
+kind: security
+criticality: high
+statement: Los eventos del flujo de _presentación de TBO_ excluyen datos personales, campos, audio y credenciales.
+acceptance_criteria:
+- case: happy
+  given: datos señuelo escritos en la _captura_
+  when: se emiten tbo.presentacion.start y tbo.presentacion.end
+  then: no incluyen datos personales, campos, audio, tokens ni claves
+- case: error
+  given: datos señuelo escritos en la _captura_
+  when: se emite tbo.presentacion.error
+  then: tampoco los incluye
+feasibility: 'Viable: los eventos sólo llevan su nombre, el requisito, el identificador de la carga y un código de fallo.'
+size: S
+environment:
+- element: receptores externos de telemetría
+  impact: envíos técnicos best-effort sin garantía de persistencia ni contenido personal
+derived_from: presentacion#frontend
+refines: REQ-0017
+metric: filtraciones de datos protegidos en eventos
+threshold: == 0 filtraciones
+measurement_method:
+  instrument: security
+  window: one test run
+  sample: 'one page load per outcome: video playing, video not loading, autoplay blocked, reduced motion; with canary data'
+```
+
+## REQ-0267
+
+```yaml requirement
+uid: REQ-0267
+level: software
+kind: reliability
+criticality: high
+statement: Los fallos de telemetría no alteran ni bloquean la _presentación de TBO_ ni la consulta.
+acceptance_criteria:
+- case: happy
+  given: receptor de telemetría que no responde
+  when: se abre la página y se recorre
+  then: la _presentación de TBO_ y la consulta funcionan igual que con el receptor disponible, sin esperarlo
+- case: error
+  given: receptor de telemetría que falla y video que no carga
+  when: se abre la página
+  then: 'el contenido sigue completo sobre el fondo #0D1722 y la consulta está disponible'
+feasibility: Viable con envíos que nunca se esperan, como en los flujos existentes.
+size: S
+environment:
+- element: receptores externos de telemetría
+  impact: envíos técnicos best-effort sin garantía de persistencia ni contenido personal
+derived_from: presentacion#frontend
+refines: REQ-0025
+metric: alteraciones o bloqueos funcionales por fallo del sink
+threshold: == 0 alteraciones
+measurement_method:
+  instrument: integration
+  window: one test run
+  sample: 'one page load per outcome: video playing, video not loading, autoplay blocked, reduced motion; with failing and indefinitely pending sinks'
 ```
