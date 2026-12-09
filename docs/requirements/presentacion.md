@@ -222,7 +222,7 @@ acceptance_criteria:
 - case: edge
   given: tercer _panel narrativo_ visible
   when: se hace un gesto hacia abajo
-  then: la página baja hacia la _sección de consulta_ con scroll nativo
+  then: la página baja hacia la _sección de consulta_ con scroll nativo y, al detenerse, se aplica el _centrado automático_
 feasibility: Viable con los umbrales de gesto del prototipo.
 size: M
 environment:
@@ -351,11 +351,11 @@ statement: El _centrado automático_ acomoda cada sección que cabe en la ventan
 acceptance_criteria:
 - case: happy
   given: ventajas cabe en la ventana y no hay _interacción con la consulta_ ni _movimiento reducido_
-  when: el _visitante_ baja hasta ella y deja de desplazarse
+  when: el _visitante_ baja y se detiene con ventajas ocupando más espacio en la ventana que cualquier otra sección
   then: la página se desplaza suavemente hasta centrarla
 - case: happy
   given: ventajas cabe en la ventana y no hay _interacción con la consulta_ ni _movimiento reducido_
-  when: el _visitante_ sube hasta ella y deja de desplazarse
+  when: el _visitante_ sube y se detiene con ventajas ocupando más espacio en la ventana que cualquier otra sección
   then: la página se desplaza suavemente hasta centrarla
 - case: edge
   given: sección más alta que la ventana

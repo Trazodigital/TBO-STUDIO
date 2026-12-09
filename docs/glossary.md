@@ -72,12 +72,12 @@ definition: La tarjeta de la sección de consulta que muestra el orbe, el estado
 
 ```yaml glossary_term
 term: centrado automático
-definition: El desplazamiento suave con que la página centra en la ventana la sección en que el visitante se detiene.
+definition: El desplazamiento suave con que la página, cuando el visitante se detiene, centra la sección que ocupa más espacio en la ventana, si esa sección cabe en ella.
 ```
 
 ```yaml glossary_term
 term: interacción con la consulta
-definition: La situación en que el foco o la última pulsación del visitante está en la sección de consulta, o hay en ella un selector abierto, una sesión de voz iniciándose o activa, una propuesta por confirmar o un envío pendiente.
+definition: La situación en que el foco o la última pulsación del visitante, sin contar los deslizamientos para desplazarse, está en la sección de consulta, o hay en ella un selector abierto, una sesión de voz iniciándose o activa, una propuesta por confirmar o un envío pendiente.
 ```
 
 ```yaml glossary_term

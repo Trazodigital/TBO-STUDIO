@@ -720,7 +720,7 @@ criticality: medium
 statement: En reposo, el _panel de voz_ muestra en _captura_ únicamente el orbe, su estado y el micrófono.
 acceptance_criteria:
 - case: happy
-  given: _captura_ sin fallo de voz previo y voz en reposo
+  given: _captura_ con voz en reposo, sin fallo de voz, permiso denegado ni falta de micrófono previos
   when: se mira el _panel de voz_
   then: muestra únicamente el orbe (solving), MODO REPOSO ACTIVO y el botón de micrófono
 - case: edge
@@ -797,7 +797,7 @@ statement: Tras un fallo de voz, el aviso recuperable permanece en _captura_ has
 acceptance_criteria:
 - case: happy
   given: _captura_ con la voz iniciándose o activa
-  when: la voz falla
+  when: la voz falla, se deniega el permiso o no hay micrófono
   then: el _panel de voz_ muestra el orbe (solving) con el aviso recuperable
 - case: edge
   given: aviso recuperable visible
