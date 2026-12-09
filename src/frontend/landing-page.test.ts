@@ -610,7 +610,8 @@ describe('landing-page — every link, and what the page loads (REQ-0234, REQ-02
 
   // @unit[landing-page]
   it('sets the theme on the page itself: #0D1722 behind, #EAF1F5 text, the Helvetica stack, no font downloaded (REQ-0231, REQ-0233)', () => {
-    const html = plain(page().html()) + page().html().replace(/&quot;/g, '"');
+    const markup = page().html();
+    const html = plain(markup) + markup.replace(/&quot;/g, '"');
     const lower = html.toLowerCase();
     const stack = html.includes('"Helvetica Neue", Helvetica, Arial, sans-serif');
     expect([lower.includes('#0d1722'), lower.includes('#eaf1f5'), stack]).toEqual([true, true, true]);
