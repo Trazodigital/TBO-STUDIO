@@ -1,11 +1,13 @@
 // @unit[voice-control] @sdoc[REQ-0089] @sdoc[REQ-0083] @sdoc[REQ-0086] @sdoc[REQ-0112] @sdoc[REQ-0098] @sdoc[REQ-0116]
-// Renders the mic button, the orb and the voice state, the recoverable error of a session that
-// failed or was ended by Gemini, and the confirmation of a voice proposal that would replace a
-// manual edit (docs/design/frontend.md, voice-control). Presentational; every value is React text.
+// @sdoc[REQ-0229] @sdoc[REQ-0261] @sdoc[REQ-0262] @sdoc[REQ-0263] @sdoc[REQ-0264] @sdoc[REQ-0265]
+// Renders the minimal voice panel — the orb, its state line, the mic button, the recoverable error of a session
+// that failed or was ended by Gemini, and the confirmation of a voice proposal that would replace a manual edit —
+// and nothing else (docs/design/frontend.md, voice-control). Presentational; every value is React text.
 //
-// The orb is thinking-orbs 0.3.1 and the mic icons lucide-react 0.454.0 (stack). Assumption (coder):
-// the orb's state is also carried by its wrapper as data-orb, since ThinkingOrb draws on a canvas;
-// the theme is pinned to dark, the page's own, so no theme is detected while rendering.
+// The orb is thinking-orbs 0.3.1 and the mic icons lucide-react 0.454.0 (stack). Assumption (coder): the orb's
+// state is also carried by its wrapper as data-orb, since ThinkingOrb draws on a canvas, and its pause under
+// reduced motion as data-orb-paused; the theme is pinned to dark, the page's own, so no theme is detected while
+// rendering; the mic button has no visible text, so its accessible name (D29, open copy) is its aria-label.
 import { Mic, MicOff } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { ThinkingOrb } from 'thinking-orbs';
@@ -14,8 +16,12 @@ import type { JourneyState, VisitorAction, VoiceError } from './journey-reducer'
 
 export interface VoiceControlProps {
   readonly state: JourneyState;
+  /** The page's reduced motion (REQ-0229): the orb is paused and the panel has no hover scale. */
+  readonly still?: boolean;
   readonly onAction: (action: VisitorAction) => void;
 }
+
+const ORB_SIZE = 64;
 
 const LABELS: Readonly<Record<FieldKey, string>> = {
   name: 'Nombre',
@@ -40,21 +46,36 @@ function errorText(error: VoiceError): string {
   return `La voz se detuvo. ${kept}`;
 }
 
-export function VoiceControl({ state, onAction }: VoiceControlProps): ReactElement | null {
+/** The one line of state the panel says (REQ-0261, REQ-0263). */
+function stateLine(mode: JourneyState['mode']): string {
+  if (mode === 'voice-active') return 'ESCUCHANDO VOZ ACTIVA';
+  if (mode === 'voice-starting') return 'Conectando';
+  return 'MODO REPOSO ACTIVO';
+}
+
+export function VoiceControl({ state, still = false, onAction }: VoiceControlProps): ReactElement | null {
   const { mode, pendingConflict } = state;
   const listening = mode === 'voice-active';
   const voiceOpen = mode === 'voice-starting' || mode === 'voice-active';
-  // REQ-0116, REQ-0155: from review on there is no mic.
+  // REQ-0116, REQ-0155, REQ-0265: from review on there is no mic and no notice.
   const micShown = mode === 'capture' || voiceOpen;
   const starting = mode === 'voice-starting';
   const orbState = listening ? 'listening' : 'solving';
 
+  // REQ-0229: no hover scale under reduced motion.
+  const panelClass = still ? 'flex flex-col items-center gap-4' : 'flex flex-col items-center gap-4 hover:scale-[1.02]';
+
   return (
-    <section className="flex flex-col items-center gap-3">
-      <div data-orb={orbState}>
-        <ThinkingOrb state={orbState} size={64} theme="dark" aria-hidden="true" />
+    <section className={panelClass}>
+      <div
+        data-orb={orbState}
+        data-orb-paused={still}
+        data-orb-size={ORB_SIZE}
+        style={{ width: ORB_SIZE, height: ORB_SIZE }}
+      >
+        <ThinkingOrb state={orbState} size={ORB_SIZE} theme="dark" paused={still} aria-hidden="true" />
       </div>
-      {listening && <p className="text-xs tracking-widest">ESCUCHANDO VOZ ACTIVA</p>}
+      <p className="text-xs tracking-widest">{stateLine(mode)}</p>
 
       {micShown && (
         // REQ-0083: the press does nothing while voice is starting (the start lock).
@@ -63,11 +84,10 @@ export function VoiceControl({ state, onAction }: VoiceControlProps): ReactEleme
           disabled={starting}
           aria-label={listening ? 'Apagar micrófono' : starting ? 'Conectando micrófono' : 'Activar micrófono'}
           aria-pressed={voiceOpen}
-          className="flex items-center gap-2 rounded-full border border-white/30 px-5 py-3 disabled:opacity-50"
+          className="flex h-14 w-14 items-center justify-center rounded-full border border-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34D399] disabled:opacity-50"
           onClick={starting ? undefined : () => onAction({ type: 'mic-pressed' })}
         >
-          {listening ? <MicOff aria-hidden="true" size={18} /> : <Mic aria-hidden="true" size={18} />}
-          {listening ? 'Apagar voz' : starting ? 'Conectando…' : 'Hablar'}
+          {listening ? <MicOff aria-hidden="true" size={22} /> : <Mic aria-hidden="true" size={22} />}
         </button>
       )}
 
