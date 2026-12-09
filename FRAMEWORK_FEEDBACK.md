@@ -75,29 +75,8 @@ than deleting one, so a missing answer stays visible.
 
 - **Date:** 2026-12-09
 - **Framework version:** v5.7.0 @ 9c4321c
-- **Severity:** low
-- **Class:** C4
-- **Status:** open
-
-**What the framework claims** — `skills/swe/record_decisions_skill/SKILL.md`
-R6: a person's record has what its card needs, checked by
-verify_decision_records_gate (INCOMPLETE_DECISION); `agent/run_aspice_agent.md`
-says every choice explains its options "with no requirement ID".
-
-**What actually happens** — ADR-0018 with
-`why_you: REQ-0212, of high criticality, asks …` passed
-verify_decision_records_gate (`result: pass`, `findings: []`, also with
-`--base main`). Then `python agent/render_decisions_tool.py --ask ADR-0018
---root ..` exited 2: `not a valid choice.v1 at 'why_you': … should not be
-valid under {'pattern': 'REQ-[0-9]'}`.
-
-**Reproduction** — a `decided_by: person`, `status: proposed` record whose
-`why_you` contains `REQ-0001`; run the gate, then `--ask` on it.
-
-**Verification** — run: the gate's pass was run by the writer session, the
-card's refusal by the orchestrator, on branch `design/landing-detailed-design`.
-
-**Blast radius** — every product: a record the gate accepts cannot be asked.
+- **Status:** reported
+- **Issue:** https://github.com/alexxo/ASPICE_agent/issues/52
 
 **Impact on this product** — none lasting: the card failed before it reached
 the person; `why_you` was rewritten in words and the card rendered.
@@ -108,33 +87,8 @@ the person; `why_you` was rewritten in words and the card rendered.
 
 - **Date:** 2026-12-09
 - **Framework version:** v5.7.0 @ 9c4321c
-- **Severity:** medium
-- **Class:** C2
-- **Status:** open
-
-**What the framework claims** — `agent/run_aspice_agent.md` § 6 *Stage 9, the
-delivery desk*: "Stages 4 to 8 deliver in four pull requests: the detailed
-design (stage 4); the unit tests with the code that makes them pass (stages 5
-and 6 together …)". `derive_unit_tests_plugin` § Changes: "a new unit gets its
-stub and tests in a new test-only commit" — at stage 5, after stage 4.
-
-**What actually happens** — change request #44 adds eight units to
-`docs/design/frontend.md`. Locally, before the stage 4 done record,
-`resolve_stage_tool` showed stage 5's gates as `stage_not_reached` and stage 4
-passed. With the stage 4 done record committed (6d29e3b, PR #48), CI's
-resolver reports `stage: unit_tests`, `status: gates_failing`, "16 finding(s)
-in a finished stage": MISSING_STUB and MISSING_UNIT_TEST of
-verify_test_first_gate for each new unit (run 48234784225). The stage 4 pull
-request can never be green on its own, so it can never reach *Ready to merge*.
-
-**Reproduction** — a product with stage 5 done; add a unit to a component's
-detailed design, record stage 4 done, open the pull request.
-
-**Verification** — run: CI run 48234784225 on PR #48, and
-`resolve_stage_tool.py` locally on 6d29e3b.
-
-**Blast radius** — every product whose change request adds units after the
-first build.
+- **Status:** reported
+- **Issue:** https://github.com/alexxo/ASPICE_agent/issues/51
 
 **Impact on this product** — PR #48 carries stages 4, 5 and 6 for the eight
 new units instead of stage 4 alone: one larger review.
