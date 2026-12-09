@@ -13,7 +13,7 @@
  * the contact inputs, the microphone button, the way back to capture — the
  * pattern is an assumption, kept here in one place.
  */
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type Locator, type Page } from '@playwright/test';
 
 export { expect };
 
@@ -75,6 +75,81 @@ export const action = {
   backToCapture: (page: Page) => page.getByRole('button', { name: /corregir|volver|editar/i }),
   reviewAgain: (page: Page) => page.getByRole('button', { name: /revisar|continuar/i }),
 };
+
+/**
+ * The landing around the inquiry (change request 44). The section addresses,
+ * the panels' words, the navbar's words, the two GitHub addresses and the voice
+ * panel's states are the ones the wishes and the presentacion and voz-inicio
+ * diagrams give. Assumptions, kept here: each narrative panel is a <section>;
+ * the menu and hamburger button is named MENU (or Menú / abrir menú); the voice
+ * panel is the smallest block that holds the microphone button and its state.
+ */
+export const landing = {
+  sections: ['#inicio', '#captura', '#ventajas', '#preguntas'] as const,
+  panels: ['Captura leads en tiempo real', 'ESTA WEB AHORA ESCUCHA.', 'LA VOZ DEL FUTURO, TRABAJANDO HOY.'] as const,
+  navbar: ['INICIO', 'FORMULARIO & VOZ', 'VENTAJAS', 'PREGUNTAS'] as const,
+  github: ['https://github.com/Trazodigital', 'https://github.com/MFei8ht'] as const,
+  resting: 'MODO REPOSO ACTIVO',
+  listening: 'ESCUCHANDO VOZ ACTIVA',
+  connecting: /conectando/i,
+  background: 'rgb(13, 23, 34)',
+  /** The narrative panel that says these words: the innermost section holding them. */
+  panel: (page: Page, words: string) => page.locator('section').filter({ hasText: words }).last(),
+  menuButton: (page: Page) =>
+    page
+      .getByRole('button', { name: /^(men[uú]|abrir men[uú])$/i })
+      .filter({ visible: true })
+      .first(),
+  /** The voice panel in capture: the smallest block with the microphone and its state. */
+  voicePanel: (page: Page) =>
+    page
+      .locator('div, section, aside, article')
+      .filter({ has: action.microphone(page) })
+      .filter({ hasText: /MODO REPOSO ACTIVO|ESCUCHANDO VOZ ACTIVA|conectando/i })
+      .last(),
+};
+
+/**
+ * The link to a section the visitor can press right now: in the window and not
+ * covered by anything else (with the menu open, the menu's own link).
+ */
+export async function reachableLink(page: Page, section: string): Promise<Locator> {
+  const links = page.locator(`a[href="${section}"]`);
+  await expect
+    .poll(async () => (await reachableIndexes(page, `a[href="${section}"]`)).length, {
+      message: `a link to ${section} the visitor can press`,
+      timeout: 5_000,
+    })
+    .toBeGreaterThan(0);
+  return links.nth((await reachableIndexes(page, `a[href="${section}"]`))[0]);
+}
+
+/** Which of the elements matching the selector the visitor can press right now. */
+export function reachableIndexes(page: Page, selector: string): Promise<number[]> {
+  return page.evaluate((query) => {
+    const found: number[] = [];
+    document.querySelectorAll(query).forEach((element, index) => {
+      const box = element.getBoundingClientRect();
+      if (box.width === 0 || box.height === 0) return;
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      if (x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight) return;
+      const hit = document.elementFromPoint(x, y);
+      if (hit && (hit === element || element.contains(hit))) found.push(index);
+    });
+    return found;
+  }, selector);
+}
+
+/** Every running animation or transition on the page, as the browser reports them. */
+export function runningAnimations(page: Page): Promise<number> {
+  return page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length);
+}
+
+/** How far the page is scrolled, in pixels. */
+export function scrolled(page: Page): Promise<number> {
+  return page.evaluate(() => Math.round(window.scrollY));
+}
 
 export type Visitor = {
   name: string;

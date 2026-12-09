@@ -168,7 +168,7 @@ validation:
   scenarios:
     - scenario: validation/scenarios/w01-start-an-inquiry.test.ts
       technique: acceptance test
-      pass_fail_criteria: 'the visitor lands straight on the inquiry, with the contact form and the voice option, and the first question offers the six kinds of project TBO takes on'
+      pass_fail_criteria: 'the visitor first meets TBO''s presentation, which tells the kinds of project TBO takes on without completing any data; from it they reach the inquiry by scrolling, by the navigation and by an arrow, finding the contact form and the voice option at hand; and the first question offers the six kinds of project TBO takes on'
       entry_criteria:
         - 'the release deployed to staging and its address in TBO_STAGING_URL'
         - 'Playwright''s Chromium installed on the release machine (./node_modules/.bin/playwright install chromium)'
@@ -261,6 +261,48 @@ validation:
         - 'the release deployed to staging and its address in TBO_STAGING_URL'
         - 'Playwright''s Chromium installed on the release machine (./node_modules/.bin/playwright install chromium)'
       environment: 'staging - the release on a Vercel Preview deployment with its own test lead webhook writing to a test sheet kept apart from the commercial one, the real Gemini key and the real Grafana Loki and Faro; Chromium driven by Playwright from the release machine, with a fake microphone'
+    - scenario: validation/scenarios/w23-scroll-through-the-presentation.test.ts
+      technique: acceptance test
+      pass_fail_criteria: 'the three narrative panels come first, in order; one gesture moves one panel and centres it; only the second and third panels have an arrow, and it leads to the inquiry; a section that fits the window is centred, a taller one is left alone; the footer is reached whole; and the page never moves by itself while the visitor writes in the inquiry'
+      entry_criteria:
+        - 'the release deployed to staging and its address in TBO_STAGING_URL'
+        - 'Playwright''s Chromium installed on the release machine (./node_modules/.bin/playwright install chromium)'
+      environment: 'staging - the release on a Vercel Preview deployment with its own test lead webhook writing to a test sheet kept apart from the commercial one, the real Gemini key and the real Grafana Loki and Faro; Chromium driven by Playwright from the release machine, with a fake microphone'
+    - scenario: validation/scenarios/w24-reach-every-section.test.ts
+      technique: acceptance test
+      pass_fail_criteria: 'every link, menu included, leads to one of the four sections that exist or to one of the two GitHub profiles in another tab; the navbar shows only its sections and MENU and scrolls away; the navbar, the footer and the menu each reach every section; the menu holds the page still and closes with Cerrar, Escape or a section; and moving around or opening GitHub keeps the inquiry and sends nothing'
+      entry_criteria:
+        - 'the release deployed to staging and its address in TBO_STAGING_URL'
+        - 'Playwright''s Chromium installed on the release machine (./node_modules/.bin/playwright install chromium)'
+      environment: 'staging - the release on a Vercel Preview deployment with its own test lead webhook writing to a test sheet kept apart from the commercial one, the real Gemini key and the real Grafana Loki and Faro; Chromium driven by Playwright from the release machine, with a fake microphone'
+    - scenario: validation/scenarios/w25-advantages-and-questions.test.ts
+      technique: acceptance test
+      pass_fail_criteria: 'the advantages are a title and three cards; there are six questions, the first open and never two at once; the sixth names the kinds of project the inquiry offers; no text promises a reply time or quotes a figure; and the footer holds only the brand, a line, the four sections, the copyright and the two GitHub links'
+      entry_criteria:
+        - 'the release deployed to staging and its address in TBO_STAGING_URL'
+        - 'Playwright''s Chromium installed on the release machine (./node_modules/.bin/playwright install chromium)'
+      environment: 'staging - the release on a Vercel Preview deployment with its own test lead webhook writing to a test sheet kept apart from the commercial one, the real Gemini key and the real Grafana Loki and Faro; Chromium driven by Playwright from the release machine, with a fake microphone'
+    - scenario: validation/scenarios/w26-clean-voice-panel.test.ts
+      technique: acceptance test
+      pass_fail_criteria: 'at rest the voice panel holds only the orb, MODO REPOSO ACTIVO and the microphone, with no heading, provider badge or text box; Conectando shows only while voice starts; a failure notice stays until the next press; and in TU BRIEF the panel is at rest without the microphone'
+      entry_criteria:
+        - 'the release deployed to staging and its address in TBO_STAGING_URL'
+        - 'Playwright''s Chromium installed on the release machine (./node_modules/.bin/playwright install chromium)'
+      environment: 'staging - the release on a Vercel Preview deployment with its own test lead webhook writing to a test sheet kept apart from the commercial one, the real Gemini key and the real Grafana Loki and Faro; Chromium driven by Playwright from the release machine, with a fake microphone'
+    - scenario: validation/scenarios/w27-reduced-motion.test.ts
+      technique: acceptance test
+      pass_fail_criteria: 'with reduced motion asked for before loading or with the page open, the video is paused and no animation runs on arrival, between panels, in the menu or when a link is followed, the page jumps at once, the voice panel still shows its state and nothing typed is lost'
+      entry_criteria:
+        - 'the release deployed to staging and its address in TBO_STAGING_URL'
+        - 'Playwright''s Chromium installed on the release machine (./node_modules/.bin/playwright install chromium)'
+      environment: 'staging - the release on a Vercel Preview deployment with its own test lead webhook writing to a test sheet kept apart from the commercial one, the real Gemini key and the real Grafana Loki and Faro; Chromium driven by Playwright from the release machine, with a fake microphone'
+    - scenario: validation/scenarios/w28-own-look-and-resources.test.ts
+      technique: acceptance test
+      pass_fail_criteria: 'no font is downloaded and every picture, video and style comes from the product itself, with system fonts; without the video the whole page is there and the inquiry works; and from 1024 px the voice panel is to the right of the form, below it after the form'
+      entry_criteria:
+        - 'the release deployed to staging and its address in TBO_STAGING_URL'
+        - 'Playwright''s Chromium installed on the release machine (./node_modules/.bin/playwright install chromium)'
+      environment: 'staging - the release on a Vercel Preview deployment with its own test lead webhook writing to a test sheet kept apart from the commercial one, the real Gemini key and the real Grafana Loki and Faro; Chromium driven by Playwright from the release machine, with a fake microphone'
     - scenario: validation/scenarios/w06-switch-voice-and-typing-demo.md
       technique: guided demo
       pass_fail_criteria: 'the summary holds exactly what was said and what was written, in one inquiry'
@@ -338,6 +380,41 @@ validation:
         - 'the release deployed to staging'
         - 'every automated scenario passed'
       environment: 'staging - the same Preview deployment, test webhook and test sheet, real Gemini key and real Grafana; a desktop browser with a real microphone, run by the architect'
+    - scenario: validation/scenarios/w23-presentation-feel-demo.md
+      technique: guided demo
+      pass_fail_criteria: 'on a desktop and a phone, the architect goes through the panels with the fog fade, sections settle in the centre and taller ones scroll freely, and the page never takes control away while the inquiry is being completed'
+      entry_criteria:
+        - 'the release deployed to staging'
+        - 'every automated scenario passed'
+      environment: 'staging - the same Preview deployment, real Gemini key and real Grafana; a desktop browser with a real microphone and a phone, run by the architect'
+    - scenario: validation/scenarios/w25-texts-say-only-what-it-does-demo.md
+      technique: guided demo
+      pass_fail_criteria: 'reading every text on the page, the architect finds no claim the product does not keep, no reply time, no figure and no missing integration, and the texts are the ones approved at checkpoint 2 (assumption: the crew''s reading)'
+      entry_criteria:
+        - 'the release deployed to staging'
+        - 'every automated scenario passed'
+      environment: 'staging - the same Preview deployment; a desktop browser, run by the architect'
+    - scenario: validation/scenarios/w26-voice-panel-states-demo.md
+      technique: guided demo
+      pass_fail_criteria: 'in every voice state, with real voice, the architect tells at a glance what the voice is doing and the panel shows nothing else; in review, sending and acceptance it stays clean without the microphone'
+      entry_criteria:
+        - 'the release deployed to staging'
+        - 'every automated scenario passed'
+      environment: 'staging - the same Preview deployment, test webhook and test sheet, real Gemini key and real Grafana; a desktop browser with a real microphone, run by the architect'
+    - scenario: validation/scenarios/w27-reduced-motion-demo.md
+      technique: guided demo
+      pass_fail_criteria: 'with the system''s reduce-motion preference turned on while the page is open, and again after reloading, nothing moves by itself, the orb is still, the voice panel still shows its state and the whole page can be used'
+      entry_criteria:
+        - 'the release deployed to staging'
+        - 'every automated scenario passed'
+      environment: 'staging - the same Preview deployment, real Gemini key and real Grafana; a desktop browser with a real microphone on a system whose reduce-motion preference can be changed, run by the architect'
+    - scenario: validation/scenarios/w28-silk-veil-look-demo.md
+      technique: guided demo
+      pass_fail_criteria: 'side by side with the Leadwebsite prototype, the architect recognises its Silk Veil Liquid Glass look across the page, the inquiry splits about three quarters and one quarter from 1024 px, the background stays #0D1722 without the video, and the only differences are the ones change request 44 asks for (assumption: the crew''s reading)'
+      entry_criteria:
+        - 'the release deployed to staging'
+        - 'every automated scenario passed'
+      environment: 'staging - the same Preview deployment and the Leadwebsite prototype open side by side in one desktop browser, run by the architect'
 ```
 
 ## Assumptions of the unit tests
@@ -908,6 +985,23 @@ checked by a person in Grafana.
 - **W-17, W-18, W-19.** The customer gave no observation for these constraints;
   their demos' criteria are the crew's reading, to be accepted by the
   architect.
+- **The landing (W-23 to W-28, change request 44).** Written from the wishes'
+  precisions for the landing and the presentacion, voz-inicio and tbo-capture
+  diagrams, without a validation round: the customer gave no observation of
+  their own, so the split between automated scenarios and guided demos and the
+  criteria of the W-25 and W-28 demos are the crew's reading, to be accepted by
+  the architect. The automated scenarios find the landing by the section
+  addresses (#inicio, #captura, #ventajas, #preguntas), the panels' and the
+  voice panel's words and the two GitHub addresses the wishes give; where they
+  give none - each narrative panel being a section, the menu button's name,
+  the accordion's open state (aria-expanded), the voice panel as the smallest
+  block holding the microphone and its state - the pattern is an assumption,
+  kept in `validation/scenarios/support/visitor.ts`. "No animation" is what the
+  browser reports (no running animation or transition, the video paused); an
+  orb drawn frame by frame by a script is left to the W-27 demo. A reply-time
+  promise or an unmeasured figure is matched by a few patterns; the W-25 demo
+  reads every text. The client's video is assumed to be served by the product
+  itself, from its own address.
 - **Runner.** Playwright 1.65.0, the stack's browser test_runner, configured by
   `playwright.config.ts` at the product root, which writes the JUnit report and
   makes each test's classname its scenario's repository path. Its Chromium is
