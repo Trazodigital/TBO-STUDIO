@@ -77,36 +77,8 @@ No findings for v5.7.0 (9c4321c). On this pin on 2026-12-03: `read_config_tool` 
 
 - **Date:** 2026-12-08
 - **Framework version:** v5.7.0 @ 9c4321c
-- **Severity:** low
-- **Class:** C6
-- **Status:** open
-
-**What the framework claims** — `agent/clarify_criteria_prompt.md`: the
-launcher keeps the session's answer in `.qf/sessions/clarify.yaml`, and exits 1
-when that answer "is no list of questions".
-
-**What actually happens** — `tools/start_session_tool.py:428` runs the
-session's command with `stderr=subprocess.STDOUT` and no `stdin`, so the
-command inherits the caller's. Started in the background, with a stdin that is
-open and silent, the command printed this line before its answer:
-`Warning: no stdin data received in 3s, proceeding without it. If piping from a
-slow command, redirect stdin explicitly: < /dev/null to skip, or wait longer.`
-The answer after it was a list of questions, but the launcher exited 1: "the
-session's answer is no list of questions: it is not YAML (mapping values are
-not allowed here ... line 1, column 119".
-
-**Reproduction** — start `python3 tools/start_session_tool.py --session clarify
---task "Check these: ..."` from a process whose stdin is an open pipe that
-sends nothing, with a session command that warns on stderr about it.
-
-**Verification** — run, twice on the same task: with the inherited stdin it
-exited 1 with the output above; with `< /dev/null` it exited 0 and its
-questions were recorded. The cause in the launcher was read, not changed.
-
-**Blast radius** — every product whose session command writes a notice to
-stderr; the clarify session is the one whose answer must be pure YAML.
-Suggestion: pass `stdin=subprocess.DEVNULL`, and keep stderr in the log but out
-of the answer.
+- **Status:** reported
+- **Issue:** https://github.com/alexxo/ASPICE_agent/issues/49
 
 **Impact on this product** — one clarify session of change request #44 was
 lost and run again. No wrong result was recorded.
