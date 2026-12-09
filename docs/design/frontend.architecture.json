@@ -5,8 +5,8 @@
     "title": "frontend — units and calls",
     "quality_profile": "showcase",
     "viewBox": [
-      1260,
-      800
+      1390,
+      790
     ]
   },
   "layout": {
@@ -15,11 +15,11 @@
       40,
       90
     ],
-    "cols": 5,
+    "cols": 6,
     "gapX": 70,
-    "gapY": 110,
-    "cellW": 180,
-    "cellH": 75
+    "gapY": 72,
+    "cellW": 160,
+    "cellH": 50
   },
   "components": [
     {
@@ -28,8 +28,8 @@
       "label": "capture-form",
       "sublabel": "progressive capture",
       "size": [
-        180,
-        75
+        160,
+        50
       ],
       "row": 0,
       "col": 0
@@ -40,8 +40,8 @@
       "label": "glass-select",
       "sublabel": "combobox, listbox",
       "size": [
-        180,
-        75
+        160,
+        50
       ],
       "row": 0,
       "col": 1
@@ -52,8 +52,8 @@
       "label": "correction-form",
       "sublabel": "nine fields at once",
       "size": [
-        180,
-        75
+        160,
+        50
       ],
       "row": 0,
       "col": 2
@@ -64,8 +64,8 @@
       "label": "brief-review",
       "sublabel": "TU BRIEF, result",
       "size": [
-        180,
-        75
+        160,
+        50
       ],
       "row": 0,
       "col": 3
@@ -74,10 +74,10 @@
       "id": "voice-control",
       "type": "frontend",
       "label": "voice-control",
-      "sublabel": "mic, orb, confirm",
+      "sublabel": "voice panel, confirm",
       "size": [
-        180,
-        75
+        160,
+        50
       ],
       "row": 0,
       "col": 4
@@ -88,8 +88,8 @@
       "label": "field-catalog",
       "sublabel": "nine fields, codes",
       "size": [
-        180,
-        75
+        160,
+        50
       ],
       "row": 1,
       "col": 0
@@ -98,10 +98,10 @@
       "id": "capture-app",
       "type": "frontend",
       "label": "capture-app",
-      "sublabel": "store, screens",
+      "sublabel": "store, inquiry section",
       "size": [
-        180,
-        75
+        160,
+        50
       ],
       "row": 1,
       "col": 2
@@ -110,10 +110,10 @@
       "id": "flow-telemetry",
       "type": "backend",
       "label": "flow-telemetry",
-      "sublabel": "27 tbo events, Faro",
+      "sublabel": "30 tbo events, Faro",
       "size": [
-        180,
-        75
+        160,
+        50
       ],
       "row": 1,
       "col": 3
@@ -124,8 +124,8 @@
       "label": "field-validator",
       "sublabel": "trim, rules",
       "size": [
-        180,
-        75
+        160,
+        50
       ],
       "row": 2,
       "col": 0
@@ -136,8 +136,8 @@
       "label": "journey-reducer",
       "sublabel": "modes and rules",
       "size": [
-        180,
-        75
+        160,
+        50
       ],
       "row": 2,
       "col": 1
@@ -148,8 +148,8 @@
       "label": "voice-session",
       "sublabel": "start ≤ 15 s, close",
       "size": [
-        180,
-        75
+        160,
+        50
       ],
       "row": 2,
       "col": 2
@@ -160,8 +160,8 @@
       "label": "lead-client",
       "sublabel": "POST, ≤ 10 s",
       "size": [
-        180,
-        75
+        160,
+        50
       ],
       "row": 2,
       "col": 3
@@ -172,8 +172,8 @@
       "label": "voice-proposal-resolver",
       "sublabel": "apply, confirm, error",
       "size": [
-        180,
-        75
+        160,
+        50
       ],
       "row": 3,
       "col": 1
@@ -184,8 +184,8 @@
       "label": "audio-io",
       "sublabel": "mic 16 kHz, play 24 kHz",
       "size": [
-        180,
-        75
+        160,
+        50
       ],
       "row": 3,
       "col": 2
@@ -196,11 +196,107 @@
       "label": "live-channel",
       "sublabel": "Gemini Live WSS",
       "size": [
-        180,
-        75
+        160,
+        50
       ],
       "row": 3,
       "col": 3
+    },
+    {
+      "id": "landing-page",
+      "type": "frontend",
+      "label": "landing-page",
+      "sublabel": "page order, view state",
+      "size": [
+        160,
+        50
+      ],
+      "row": 1,
+      "col": 4
+    },
+    {
+      "id": "site-navigation",
+      "type": "frontend",
+      "label": "site-navigation",
+      "sublabel": "navbar, full-screen menu",
+      "size": [
+        160,
+        50
+      ],
+      "row": 0,
+      "col": 5
+    },
+    {
+      "id": "narrative-panels",
+      "type": "frontend",
+      "label": "narrative-panels",
+      "sublabel": "three panels, the fade",
+      "size": [
+        160,
+        50
+      ],
+      "row": 1,
+      "col": 5
+    },
+    {
+      "id": "background-video",
+      "type": "frontend",
+      "label": "background-video",
+      "sublabel": "loop, muted, 0.34",
+      "size": [
+        160,
+        50
+      ],
+      "row": 2,
+      "col": 5
+    },
+    {
+      "id": "advantages-section",
+      "type": "frontend",
+      "label": "advantages-section",
+      "sublabel": "title, three cards",
+      "size": [
+        160,
+        50
+      ],
+      "row": 3,
+      "col": 5
+    },
+    {
+      "id": "faq-accordion",
+      "type": "frontend",
+      "label": "faq-accordion",
+      "sublabel": "six questions, one open",
+      "size": [
+        160,
+        50
+      ],
+      "row": 4,
+      "col": 5
+    },
+    {
+      "id": "site-footer",
+      "type": "frontend",
+      "label": "site-footer",
+      "sublabel": "links, two GitHub",
+      "size": [
+        160,
+        50
+      ],
+      "row": 5,
+      "col": 5
+    },
+    {
+      "id": "page-scroller",
+      "type": "backend",
+      "label": "page-scroller",
+      "sublabel": "glide, centring, lock",
+      "size": [
+        160,
+        50
+      ],
+      "row": 5,
+      "col": 4
     }
   ],
   "connections": [
@@ -216,8 +312,8 @@
       "to": "correction-form",
       "label": "render correction",
       "labelAt": [
-        580,
-        240
+        510,
+        176.0
       ]
     },
     {
@@ -247,7 +343,7 @@
       "label": "fields",
       "labelAt": [
         300,
-        340
+        259.0
       ]
     },
     {
@@ -256,8 +352,8 @@
       "to": "voice-session",
       "label": "start, close",
       "labelAt": [
-        565,
-        430
+        524,
+        312
       ]
     },
     {
@@ -274,8 +370,8 @@
       "to": "flow-telemetry",
       "label": "record flow",
       "labelAt": [
-        800,
-        364
+        695,
+        284.0
       ]
     },
     {
@@ -314,8 +410,8 @@
       "to": "audio-io",
       "label": "mic, playback",
       "labelAt": [
-        570,
-        618
+        580,
+        420.0
       ]
     },
     {
@@ -329,6 +425,118 @@
       "from": "voice-session",
       "to": "voice-proposal-resolver",
       "label": "resolve call"
+    },
+    {
+      "id": "render-inquiry",
+      "from": "landing-page",
+      "to": "capture-app",
+      "label": "render, busy?",
+      "fromSide": "top",
+      "toSide": "right",
+      "via": [
+        [
+          1040,
+          198
+        ],
+        [
+          695,
+          198
+        ],
+        [
+          695,
+          237
+        ]
+      ],
+      "labelAt": [
+        880,
+        198
+      ]
+    },
+    {
+      "id": "render-navigation",
+      "from": "landing-page",
+      "to": "site-navigation",
+      "label": "render",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "render-panels",
+      "from": "landing-page",
+      "to": "narrative-panels",
+      "label": "render",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "render-video",
+      "from": "landing-page",
+      "to": "background-video",
+      "label": "render",
+      "fromSide": "bottom",
+      "toSide": "left",
+      "labelAt": [
+        1100,
+        359.0
+      ]
+    },
+    {
+      "id": "render-advantages",
+      "from": "landing-page",
+      "to": "advantages-section",
+      "label": "render",
+      "fromSide": "bottom",
+      "toSide": "left",
+      "labelAt": [
+        1100,
+        481.0
+      ]
+    },
+    {
+      "id": "render-faq",
+      "from": "landing-page",
+      "to": "faq-accordion",
+      "label": "render",
+      "fromSide": "bottom",
+      "toSide": "left",
+      "labelAt": [
+        1100,
+        603.0
+      ]
+    },
+    {
+      "id": "render-footer",
+      "from": "landing-page",
+      "to": "site-footer",
+      "label": "render",
+      "fromSide": "bottom",
+      "toSide": "left",
+      "labelAt": [
+        1155,
+        759.0
+      ]
+    },
+    {
+      "id": "move-page",
+      "from": "landing-page",
+      "to": "page-scroller",
+      "label": "go, lock, centre",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelAt": [
+        1040,
+        664.0
+      ]
+    },
+    {
+      "id": "record-presentation",
+      "from": "landing-page",
+      "to": "flow-telemetry",
+      "label": "record presentacion",
+      "labelAt": [
+        925,
+        284.0
+      ]
     }
   ]
 }

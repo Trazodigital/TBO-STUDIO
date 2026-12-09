@@ -39,13 +39,13 @@ del { background: #fde0e0; color: #a40000; }
 <body>
 <h1>Decisions</h1>
 <p class="lead">Every decision about what the product does: the ones waiting for you, the ones you answered, and the ones the agent made alone because no critical requirement depends on them. Rendered by the framework's render_decisions_tool from the decision records; never edited by hand.</p>
-<p class="summary"><b>0 wait for you.</b> 14 answered by you, none asked again. 0 decided by the agent; you can change any of them.</p>
+<p class="summary"><b>0 wait for you.</b> 15 answered by you, none asked again. 2 decided by the agent; you can change any of them.</p>
 <section>
 <h2>Waiting for you (0)</h2>
 <p>Nothing.</p>
 </section>
 <section>
-<h2>Answered by you (14)</h2>
+<h2>Answered by you (15)</h2>
 <div class="card answered" id="ADR-0004">
 <div class="line"><span class="label">Question</span><span>How should the product limit scripted abuse of the anonymous token and lead functions on free plans?</span></div>
 <div class="line"><span class="label">Why you</span><span class="why">It sets what protects the Gemini key quota and the server validation, both high-criticality requirements, and it accepts a residual risk only the owner can accept.</span></div>
@@ -158,11 +158,34 @@ del { background: #fde0e0; color: #a40000; }
 <div class="line"><span class="label">Answer</span><span class="answer">1. Only the allowlisted attributes and the app name, on 2026-11-29</span></div>
 <div class="meta">REQ-0179 critical · REQ-0182 critical · REQ-0189 critical · ADR-0017</div>
 </div>
+<div class="card answered" id="ADR-0018">
+<div class="line"><span class="label">Question</span><span>When the visitor uses a link, an arrow or the menu to go to a section, should the keyboard focus move with the page to that section?</span></div>
+<div class="line"><span class="label">Why you</span><span class="why">A requirement of high criticality asks that a visitor using only the keyboard reaches the inquiry section and can type in its first field.</span></div>
+<div class="line"><span class="label">Options</span><span>to the section reached: The next Tab after FORMULARIO &amp; VOZ, an arrow or a menu choice lands on the inquiry&#x27;s first field, name; A screen reader announces the section that is now on screen; No field is entered by itself, so no on-screen keyboard opens on a phone; but A keyboard visitor presses Tab once more before typing; With the focus inside the inquiry, automatic centring stays suspended until the visitor presses outside it. Or to the first field of the inquiry: After FORMULARIO &amp; VOZ or an arrow the visitor can type at once; but On a phone the on-screen keyboard opens on every arrow or link to the inquiry, covering half of it; The other three sections have no field, so the rule differs per section. Or stays where it was: Nothing moves the focus behind the visitor&#x27;s back; but A keyboard visitor must Tab through the navbar and the panels again to reach the section shown on screen; After a menu choice the focus returns to the hamburger at the top of the page while the page shows another section.</span></div>
+<div class="line"><span class="label">Select</span><span><ol><li>to the section reached</li><li>to the first field of the inquiry</li><li>stays where it was</li></ol></span></div>
+<div class="line"><span class="label">Answer</span><span class="answer">1. to the section reached, on 2026-12-08</span></div>
+<div class="meta">REQ-0212 critical · REQ-0223 medium · REQ-0235 medium · REQ-0243 medium · #44 · ADR-0018</div>
+</div>
 </section>
 <section>
-<h2>Decided by the agent (0)</h2>
+<h2>Decided by the agent (2)</h2>
 <p class="lead">No critical requirement depends on these, so you were not asked. Each says what was chosen and why; the reviewer agent checks each one. Change any of them with its link.</p>
-<p>Nothing.</p>
+<div class="card agent" id="ADR-0019">
+<div class="title"><b>The visitor has stopped scrolling after 150 ms without a scroll event</b><span><a href="https://github.com/Trazodigital/TBO-STUDIO/issues/new?labels=change-request&amp;title=Change+ADR-0019%3A+The+visitor+has+stopped+scrolling+after+150+ms+without+a+scroll+event&amp;body=%60%60%60yaml+change_request%0Awhat%3A+Change+ADR-0019%2C+decided+by+the+agent%3A+The+visitor+has+stopped+scrolling+after+150+ms+without+a+scroll+event%0Ainitiator%3A+%0Areason%3A+%0Astatus%3A+requested%0A%60%60%60%0A">Change this</a></span></div>
+<div class="line"><span class="label">Considered</span><span>150 ms without a scroll event or the browser&#x27;s scrollend event or 400 ms without a scroll event</span></div>
+<div class="line"><span class="label">Chosen</span><span>150 ms without a scroll event: page-scroller restarts a 150 ms timer on every scroll event of the visitor&#x27;s and evaluates centring when it fires; its own glides, jumps and centrings do not count. Centring is still skipped for a taller section, while interacting with the inquiry, with reduced motion, with the menu open and at the end of the page.</span></div>
+<div class="line"><span class="label">Not critical</span><span>Only when a section that fits is centred, never whether; the high requirements REQ-0226 and REQ-0227 hold for any pause, since a taller section or an interaction with the inquiry is never centred, and REQ-0224 and REQ-0219 are of medium criticality.</span></div>
+<div class="line"><span class="label">In the work</span><span><span class="meta">docs/design/frontend.md:1064 · docs/design/frontend.md:1017</span></span></div>
+<div class="meta">REQ-0224 medium · REQ-0219 medium · #44 · ADR-0019</div>
+</div>
+<div class="card agent" id="ADR-0020">
+<div class="title"><b>The presentation&#x27;s telemetry waits for the video&#x27;s own events, with no time bound</b><span><a href="https://github.com/Trazodigital/TBO-STUDIO/issues/new?labels=change-request&amp;title=Change+ADR-0020%3A+The+presentation%27s+telemetry+waits+for+the+video%27s+own+events%2C+with+no+time+bound&amp;body=%60%60%60yaml+change_request%0Awhat%3A+Change+ADR-0020%2C+decided+by+the+agent%3A+The+presentation%27s+telemetry+waits+for+the+video%27s+own+events%2C+with+no+time+bound%0Ainitiator%3A+%0Areason%3A+%0Astatus%3A+requested%0A%60%60%60%0A">Change this</a></span></div>
+<div class="line"><span class="label">Considered</span><span>no time bound or error video_timeout after 15 s</span></div>
+<div class="line"><span class="label">Chosen</span><span>no time bound: landing-page records end or error only on background-video&#x27;s first outcome (playing, error, or play() refused with NotAllowedError); a page load emits one or two presentation events. A stalled load leaves the attempt open, which telemetry can see as a start without an end.</span></div>
+<div class="line"><span class="label">Not critical</span><span>Only which presentation event a stalled load emits; REQ-0260 is of medium criticality, and the high requirements REQ-0266 and REQ-0267 hold either way, since no event carries a value of the inquiry and none is ever awaited.</span></div>
+<div class="line"><span class="label">In the work</span><span><span class="meta">docs/design/frontend.md:992</span></span></div>
+<div class="meta">REQ-0260 medium · #44 · ADR-0020</div>
+</div>
 </section>
 <section>
 <h2>Recorded with the architecture (2)</h2>
