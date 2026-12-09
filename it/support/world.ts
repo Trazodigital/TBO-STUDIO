@@ -21,6 +21,11 @@
  * - stub token issuer and stub lead submitter (token-request, lead-request): canned answers of
  *   /api/voice-token and /api/lead, used by the frontend's component test only.
  *
+ * Browser objects of the presentation (change request #44), which crosses no interface of its own
+ * (architecture, frontend): the scripted <video> behind background-video's driver, the scripted
+ * window behind page-scroller's ScrollPort and the scripted prefers-reduced-motion query of
+ * landing-page, replaced as the audio devices are.
+ *
  * Assumptions (the assembler's, judged by the reviewer):
  * - src/main.tsx needs a DOM (document, navigator, AudioContext) the stack's Node test environment
  *   has not, so the frontend is wired here exactly as main.tsx wires it — the same factories with the
@@ -48,10 +53,23 @@ import {
   type MediaStreamLike,
   type WorkletNodeLike,
 } from '../../src/frontend/audio-io';
+import { createVideoDriver, type VideoElementLike } from '../../src/frontend/background-video';
 import { CaptureApp, createCaptureController, type CaptureController } from '../../src/frontend/capture-app';
 import type { FieldKey } from '../../src/frontend/field-catalog';
-import { createFlowTelemetry, type FaroConfig, type FaroLike } from '../../src/frontend/flow-telemetry';
+import {
+  createFlowTelemetry,
+  type FaroConfig,
+  type FaroLike,
+  type FlowTelemetry,
+} from '../../src/frontend/flow-telemetry';
 import type { JourneyState, VisitorAction } from '../../src/frontend/journey-reducer';
+import {
+  createLandingPage,
+  LandingPage,
+  type LandingPageController,
+  type MediaQueryListLike,
+  type SectionId,
+} from '../../src/frontend/landing-page';
 import { createLeadClient } from '../../src/frontend/lead-client';
 import {
   connectLiveChannel,
@@ -59,6 +77,7 @@ import {
   type LiveCallbacks,
   type LiveSessionLike,
 } from '../../src/frontend/live-channel';
+import { createPageScroller, type ScrollPort } from '../../src/frontend/page-scroller';
 import { createVoiceSession } from '../../src/frontend/voice-session';
 
 export const ORIGIN = 'https://tbo.example.test';
@@ -582,18 +601,26 @@ export function createScriptedAudio(trace: string[]): ScriptedAudio {
 /** One base64 chunk of assistant audio: 2400 PCM16 samples at 24 kHz (test data). */
 export const ASSISTANT_AUDIO = Buffer.from(new Uint8Array(4800).fill(1)).toString('base64');
 
-/** The frontend, wired as src/main.tsx wires it, with the given browser objects. */
+/** The frontend's one flow telemetry, wired as src/main.tsx wires it, reaching the given Faro sink. */
+export const createTelemetry = (faro: FaroSink): FlowTelemetry =>
+  createFlowTelemetry({
+    faroUrl: FARO_URL,
+    initializeFaro: (config) => faro.initializeFaro(config),
+    randomUUID: () => crypto.randomUUID(),
+  });
+
+/**
+ * The frontend, wired as src/main.tsx wires it, with the given browser objects; `telemetry` is the one
+ * main.tsx shares with landing-page, created here when none is given.
+ */
 export function createFrontend(parts: {
   network: BrowserNetwork;
   faro: FaroSink;
   live: ScriptedGeminiLive;
   audio: ScriptedAudio;
+  telemetry?: FlowTelemetry;
 }): CaptureController {
-  const telemetry = createFlowTelemetry({
-    faroUrl: FARO_URL,
-    initializeFaro: (config) => parts.faro.initializeFaro(config),
-    randomUUID: () => crypto.randomUUID(),
-  });
+  const telemetry = parts.telemetry ?? createTelemetry(parts.faro);
   const leadClient = createLeadClient({
     fetch: (input, init) => parts.network.fetch(input, init),
     timeoutSignal: (milliseconds) => AbortSignal.timeout(milliseconds),
@@ -703,18 +730,29 @@ export interface Browser {
   startVoice(): Promise<ScriptedSession>;
 }
 
+/** The browser objects of one page load, its network handed to `serve`. */
+function browserObjects(serve: (path: string, request: Request) => Promise<Response>, faroMode: SinkMode) {
+  const trace: string[] = [];
+  const network = createBrowserNetwork(serve, trace);
+  const faro = createFaroSink();
+  faro.mode = faroMode;
+  const live = createScriptedGeminiLive(trace);
+  const audio = createScriptedAudio(trace);
+  return { trace, network, faro, live, audio };
+}
+
 /** A fresh page load of the frontend, its network handed to `serve`. */
 export function openBrowser(
   serve: (path: string, request: Request) => Promise<Response>,
   options: { faroMode?: SinkMode } = {},
 ): Browser {
-  const trace: string[] = [];
-  const network = createBrowserNetwork(serve, trace);
-  const faro = createFaroSink();
-  faro.mode = options.faroMode ?? 'available';
-  const live = createScriptedGeminiLive(trace);
-  const audio = createScriptedAudio(trace);
-  const controller = createFrontend({ network, faro, live, audio });
+  const objects = browserObjects(serve, options.faroMode ?? 'available');
+  return asBrowser(objects, createFrontend(objects));
+}
+
+/** The browser around a frontend already wired with `objects`. */
+function asBrowser(objects: ReturnType<typeof browserObjects>, controller: CaptureController): Browser {
+  const { trace, network, faro, live, audio } = objects;
   const browser: Browser = {
     trace,
     network,
@@ -741,6 +779,197 @@ export interface World extends Browser {
 export function openWorld(backends: Backends, options: { faroMode?: SinkMode } = {}): World {
   const outside = installOutside();
   return { ...openBrowser(serveBackends(backends), options), outside };
+}
+
+// ---------------------------------------------------------------------------------------------
+// The presentation's browser objects: the video element, the window's scroll and the reduced-motion
+// query, and the whole page as src/main.tsx mounts it.
+// ---------------------------------------------------------------------------------------------
+
+/** plays: the clip loads and plays; unavailable: it does not load; blocked: the browser refuses autoplay. */
+export type VideoScript = 'plays' | 'unavailable' | 'blocked';
+
+/** The scripted <video>: its result for the script waits until the test asks the browser for it. */
+export interface ScriptedVideo extends VideoElementLike {
+  script: VideoScript;
+  /** Every play() and pause() the page asked for, in order. */
+  readonly calls: ('play' | 'pause')[];
+  /** The browser gives the video's result for its script: the element's events and play()'s promise. */
+  result(): void;
+  /** A later event of the element, as a browser may fire one after the first result. */
+  fire(type: 'playing' | 'error'): void;
+}
+
+export function createScriptedVideo(script: VideoScript): ScriptedVideo {
+  const listeners = { playing: new Set<() => void>(), error: new Set<() => void>() };
+  let pending: { resolve: () => void; reject: (reason: unknown) => void } | null = null;
+  const settlePlay = (outcome: 'resolve' | DOMException) => {
+    const attempt = pending;
+    pending = null;
+    if (attempt === null) return;
+    if (outcome === 'resolve') attempt.resolve();
+    else attempt.reject(outcome);
+  };
+  const video: ScriptedVideo = {
+    script,
+    calls: [],
+    defaultPlaybackRate: 1,
+    playbackRate: 1,
+    play() {
+      video.calls.push('play');
+      return new Promise<void>((resolve, reject) => {
+        pending = { resolve, reject };
+      });
+    },
+    pause() {
+      video.calls.push('pause');
+      // As a browser does: a pause() interrupts a play() that has not started yet.
+      settlePlay(new DOMException('The play() request was interrupted by a call to pause().', 'AbortError'));
+    },
+    addEventListener: (type, listener) => void listeners[type].add(listener),
+    removeEventListener: (type, listener) => void listeners[type].delete(listener),
+    fire: (type) => listeners[type].forEach((listener) => listener()),
+    result() {
+      if (video.script === 'unavailable') {
+        // The file does not load, whether the video plays or is held paused (preload="auto").
+        video.fire('error');
+        settlePlay(new DOMException('The element has no supported sources.', 'NotSupportedError'));
+      } else if (video.script === 'blocked') {
+        settlePlay(new DOMException("play() failed because the user didn't interact first.", 'NotAllowedError'));
+      } else if (pending !== null) {
+        settlePlay('resolve');
+        video.fire('playing');
+      }
+    },
+  };
+  return video;
+}
+
+/** The window's scroll as page-scroller sees it: a fixed layout, and every move the page made. */
+export interface ScriptedWindow {
+  readonly port: ScrollPort;
+  /** Every scrollTo, in order. */
+  readonly moves: { top: number; behavior: 'smooth' | 'instant' }[];
+  /** Every section the focus was moved to. */
+  readonly focused: SectionId[];
+  /** The root element's overflow: 'hidden' while the page is locked. */
+  readonly overflow: () => string;
+}
+
+/**
+ * The layout of the page, in px of a 1000 px window (test data): the panel track is 380 % of the
+ * window high, then the inquiry, the advantages, the questions and the footer.
+ */
+export const LAYOUT: Readonly<Record<SectionId | 'footer', { top: number; height: number }>> = {
+  inicio: { top: 0, height: 3800 },
+  captura: { top: 3800, height: 1400 },
+  ventajas: { top: 5200, height: 900 },
+  preguntas: { top: 6100, height: 1100 },
+  footer: { top: 7200, height: 400 },
+};
+
+export function createScriptedWindow(): ScriptedWindow {
+  let scrollY = 0;
+  let overflow = '';
+  const unsubscribe = () => undefined;
+  const scripted: ScriptedWindow = {
+    moves: [],
+    focused: [],
+    overflow: () => overflow,
+    port: {
+      scrollY: () => scrollY,
+      windowHeight: () => 1000,
+      rect: (id) => LAYOUT[id],
+      scrollTo: (top, behavior) => {
+        scrollY = top;
+        scripted.moves.push({ top, behavior });
+      },
+      onWheel: () => unsubscribe,
+      onTouch: () => unsubscribe,
+      onScroll: () => unsubscribe,
+      onClick: () => unsubscribe,
+      onHashChange: () => unsubscribe,
+      hash: () => '',
+      setRootOverflow: (value) => void (overflow = value),
+      setScrollRestoration: () => undefined,
+      activeElementInInquiry: () => false,
+      focusSection: (id) => void scripted.focused.push(id),
+      now: () => performance.now(),
+      requestFrame: () => 0,
+      cancelFrame: () => undefined,
+    },
+  };
+  return scripted;
+}
+
+/** The browser's prefers-reduced-motion query; `change` is the visitor changing the preference. */
+export interface ScriptedMotion {
+  readonly queries: string[];
+  matchMedia(query: string): MediaQueryListLike;
+  change(reduced: boolean): void;
+}
+
+export function createScriptedMotion(reduced: boolean): ScriptedMotion {
+  const listeners = new Set<(event: { matches: boolean }) => void>();
+  const list: MediaQueryListLike = {
+    matches: reduced,
+    addEventListener: (_type, listener) => void listeners.add(listener),
+    removeEventListener: (_type, listener) => void listeners.delete(listener),
+  };
+  return {
+    queries: [],
+    matchMedia(query) {
+      this.queries.push(query);
+      return list;
+    },
+    change(matches) {
+      list.matches = matches;
+      listeners.forEach((listener) => listener({ matches }));
+    },
+  };
+}
+
+/** One page load of the whole page: the inquiry's browser and the presentation around it. */
+export interface Landing extends Browser {
+  readonly landing: LandingPageController;
+  readonly video: ScriptedVideo;
+  readonly window: ScriptedWindow;
+  readonly motion: ScriptedMotion;
+  /** The whole page the visitor sees now, as src/main.tsx renders LandingPage. */
+  landingPage(): string;
+}
+
+/**
+ * A fresh page load of the whole page, wired as src/main.tsx wires it: one flow telemetry shared by
+ * capture-app and landing-page, and landing-page created with the capture controller, the page scroller
+ * over the scripted window, the scripted reduced-motion query and the clock. BackgroundVideo's mount
+ * effect does not run under renderToStaticMarkup, so its body runs here on the scripted <video>: the
+ * driver reports to the page's reportVideo, starts with the page's reduced motion, and follows its
+ * changes as the effect on `still` does.
+ */
+export function openLanding(
+  serve: (path: string, request: Request) => Promise<Response>,
+  options: { faroMode?: SinkMode; reducedMotion?: boolean; video?: VideoScript } = {},
+): Landing {
+  const objects = browserObjects(serve, options.faroMode ?? 'available');
+  const telemetry = createTelemetry(objects.faro);
+  const controller = createFrontend({ ...objects, telemetry });
+  const scrolling = createScriptedWindow();
+  const motion = createScriptedMotion(options.reducedMotion ?? false);
+  const landing = createLandingPage({
+    capture: controller,
+    telemetry,
+    scroller: createPageScroller({ port: scrolling.port }),
+    matchMedia: (query) => motion.matchMedia(query),
+    now: () => Date.now(),
+  });
+  const landingPage = () => renderToStaticMarkup(createElement(LandingPage, { controller: landing }));
+  landingPage();
+  const video = createScriptedVideo(options.video ?? 'plays');
+  const driver = createVideoDriver({ video, onOutcome: (outcome) => landing.reportVideo(outcome) });
+  driver.start(landing.getState().reducedMotion);
+  landing.subscribe(() => driver.setStill(landing.getState().reducedMotion));
+  return { ...asBrowser(objects, controller), landing, video, window: scrolling, motion, landingPage };
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -63,6 +63,7 @@ integration:
     - stub token issuer and stub lead submitter - canned answers of /api/voice-token and /api/lead, for the frontend's component test only
     - the Vercel request context (waitUntil, no deadline) in place of the Vercel runtime
     - react-dom/server renderToStaticMarkup for what the visitor sees
+    - scripted browser objects of the presentation, which crosses no interface of its own - a scripted video element behind background-video's driver, whose result waits until the test asks for it, a scripted window behind page-scroller's ScrollPort and a scripted prefers-reduced-motion query; the whole page wired as src/main.tsx wires it, with BackgroundVideo's mount effect run on the scripted video since renderToStaticMarkup runs no effect
   regression: every component and integration test runs again on every change, since every flow file starts the whole product; the shared world is it/support/world.ts
   order:
     - step: token-issuer alone, behind its composition root
@@ -85,7 +86,8 @@ integration:
         - the stub token issuer and the stub lead submitter answer behind the browser's fetch
         - the scripted Gemini Live session, microphone and speakers are in place
         - the in-memory telemetry sink is reached through a valid Faro URL
-      selection: [frontend]
+        - the scripted video, window and reduced-motion query are in place
+      selection: [frontend, presentacion]
     - step: frontend joins token-issuer over token-request
       components: [frontend, token-issuer]
       preconditions:
