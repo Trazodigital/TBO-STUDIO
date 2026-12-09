@@ -73,6 +73,20 @@ than deleting one, so a missing answer stays visible.
 
 No findings for v5.7.0 (9c4321c). On this pin on 2026-12-03: `read_config_tool` reports the configuration valid and `resolve_stage_tool` reports no failing finding; the CI workflow again matches its template but for the product's Node and `npm ci` lines. FB-16 (found on v5.5.0 on PR #34's branch, alexxo/ASPICE_agent#28) is fixed in v5.7.0 by the maintainer's answer (D127 A, long review records posted in parts) — only read so far: it is run when the reviewer agent posts its approval of PR #34. v5.5.2 fixes FB-14, verified by running and its workaround removed (see its follow-up); it also says it fixes FB-12, FB-13 and FB-15, not re-verified on this pin. The other changes of v5.5.1 to v5.6.1 (cost labels, sessions ending on a stop signal, the approver bot, the red runs kept between commits) are not yet exercised by this product.
 
+### FB-21 — The watcher does not recognise "You've hit your 5-hour limit", so a review stopped by it is never tried again
+
+- **Date:** 2026-12-08
+- **Framework version:** v5.7.0 @ 9c4321c
+- **Status:** reported
+- **Issue:** https://github.com/alexxo/ASPICE_agent/issues/50
+
+**Impact on this product** — the review of pull request #47 (change request
+#44) stopped for three hours without a retry. No wrong result was recorded.
+
+**Workaround applied** — none in the framework or the product; a stopped head
+waits for R in the watcher's terminal, or for a new head. Remove when: a
+framework release recognises this text.
+
 ### FB-20 — The launcher mixes a session's stderr into its answer and passes on an open stdin, so a clarify session started in the background loses a valid list of questions
 
 - **Date:** 2026-12-08
