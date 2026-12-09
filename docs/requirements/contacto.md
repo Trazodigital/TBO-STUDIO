@@ -9,15 +9,15 @@ uid: REQ-0030
 level: software
 kind: functional
 criticality: medium
-statement: La _captura_ presenta los tres campos de contacto desde el inicio.
+statement: La _captura_ presenta los tres campos de contacto en cuanto el _visitante_ llega a la _sección de consulta_.
 acceptance_criteria:
 - case: happy
-  given: consulta abierta
-  when: se muestra _captura_
+  given: página abierta en la _presentación de TBO_
+  when: el _visitante_ llega a la _sección de consulta_ por scroll, enlace o flecha
   then: aparecen name, phone y company
 - case: edge
-  given: consulta abierta
-  when: no se ha pulsado otro botón
+  given: página abierta en la _presentación de TBO_
+  when: llega a la _sección de consulta_ sin pulsar ningún botón de ella
   then: los tres campos ya son visibles
 feasibility: Viable con validación y transiciones locales verificables sin una conversación real ni entrega externa.
 size: S
@@ -327,15 +327,15 @@ uid: REQ-0191
 level: software
 kind: functional
 criticality: high
-statement: La interfaz de consulta presenta los campos de contacto al acceder a _captura_.
+statement: La interfaz de consulta presenta los campos de contacto al llegar a la _sección de consulta_ desde la _presentación de TBO_.
 acceptance_criteria:
 - case: happy
-  given: consulta abierta
-  when: se muestra _captura_
+  given: página abierta en la _presentación de TBO_
+  when: el _visitante_ llega a la _sección de consulta_ por scroll, enlace o flecha
   then: aparecen name, phone y company
 - case: error
-  given: consulta abierta
-  when: no se ha pulsado otro botón
+  given: página abierta en la _presentación de TBO_
+  when: llega a la _sección de consulta_ sin pulsar ningún botón de ella
   then: los tres campos ya son visibles
 feasibility: Viable con validación y transiciones locales verificables sin una conversación real ni entrega externa.
 size: S

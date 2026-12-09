@@ -249,15 +249,15 @@ uid: REQ-0131
 level: software
 kind: functional
 criticality: high
-statement: La consulta integrada muestra contacto sin selección previa de ruta.
+statement: La consulta integrada muestra contacto al llegar a _captura_, sin selección previa de ruta.
 acceptance_criteria:
 - case: happy
-  given: sitio abierto
-  when: se accede a _captura_
-  then: muestra DATOS DE CONTACTO y panel solving
+  given: sitio abierto en la _presentación de TBO_
+  when: se llega a _captura_
+  then: muestra DATOS DE CONTACTO y _panel de voz_ con orbe en reposo (solving)
 - case: error
-  given: sitio abierto
-  when: no se elige manual o voz
+  given: sitio abierto en la _presentación de TBO_
+  when: se llega a _captura_ sin elegir manual o voz
   then: el formulario ya está disponible
 feasibility: Viable con validación y transiciones locales verificables sin una conversación real ni entrega externa.
 size: S

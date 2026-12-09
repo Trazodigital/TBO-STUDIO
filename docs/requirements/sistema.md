@@ -669,3 +669,96 @@ environment: none
 derived_from: W-19
 ```
 
+## REQ-0208
+
+```yaml requirement
+uid: REQ-0208
+level: system
+kind: functional
+criticality: medium
+statement: El producto presenta TBO alrededor de la consulta en una misma página.
+acceptance_criteria:
+- case: happy
+  given: sitio abierto
+  when: el _visitante_ recorre la página
+  then: encuentra la _presentación de TBO_ y la _sección de consulta_ sin cambiar de página
+- case: edge
+  given: _visitante_ en cualquier parte de la _presentación de TBO_
+  when: decide iniciar una consulta
+  then: llega a la _sección de consulta_ sin cargar otra página
+feasibility: Viable dentro de frontend, sin componentes nuevos.
+size: L
+environment: none
+derived_from: tbo-capture#INV-8
+```
+
+## REQ-0209
+
+```yaml requirement
+uid: REQ-0209
+level: system
+kind: functional
+criticality: high
+statement: El fallo de un recurso de la _presentación de TBO_ no impide iniciar ni completar la consulta.
+acceptance_criteria:
+- case: happy
+  given: todos los recursos de la _presentación de TBO_ disponibles
+  when: el _visitante_ completa la consulta
+  then: puede confirmar su _brief_
+- case: error
+  given: un recurso de la _presentación de TBO_ no carga
+  when: el _visitante_ completa la consulta
+  then: puede confirmar su _brief_ igual que con el recurso disponible
+feasibility: Viable si ningún paso de la consulta espera a un recurso de la presentación.
+size: S
+environment:
+- element: navegador del visitante
+  impact: descarga y reproducción de un video propio de 3.6 MB, sujeta a la política de reproducción automática
+derived_from: tbo-capture#INV-8
+```
+
+## REQ-0210
+
+```yaml requirement
+uid: REQ-0210
+level: system
+kind: constraint
+criticality: high
+statement: La _presentación de TBO_ no añade componentes, servicios ni datos al producto.
+acceptance_criteria:
+- case: happy
+  given: producto con la _presentación de TBO_ incorporada
+  when: se revisan sus componentes y servicios
+  then: son los mismos que sin ella
+- case: error
+  given: producto con la _presentación de TBO_ incorporada
+  when: se confirma una _solicitud_
+  then: contiene los mismos nueve campos que sin ella
+feasibility: 'Viable: la presentación es contenido estático de frontend y su telemetría usa el receptor ya existente.'
+size: S
+environment: none
+derived_from: tbo-capture#INV-8
+```
+
+## REQ-0211
+
+```yaml requirement
+uid: REQ-0211
+level: system
+kind: constraint
+criticality: medium
+statement: La _presentación de TBO_ obtiene sus recursos visuales únicamente del propio sitio.
+acceptance_criteria:
+- case: happy
+  given: sitio abierto
+  when: se cargan video, iconos, estilos y fuentes
+  then: ninguna petición de esos recursos sale a un dominio de terceros
+- case: edge
+  given: dominios de terceros bloqueados
+  when: se abre el sitio
+  then: la _presentación de TBO_ se ve igual
+feasibility: 'Viable: el cliente confirmó que el video es suyo y se puede publicar con el sitio.'
+size: S
+environment: none
+derived_from: tbo-capture#INV-8
+```

@@ -561,7 +561,7 @@ threshold: == 100 %
 measurement_method:
   instrument: integration
   window: one test run
-  sample: every acceptance criterion (happy, edge, error) of REQ-0083, REQ-0084, REQ-0085, REQ-0086, REQ-0088, REQ-0089, REQ-0090, REQ-0091, REQ-0092, REQ-0094, REQ-0148, REQ-0149, REQ-0150, REQ-0151, REQ-0192, REQ-0193, REQ-0198, REQ-0199, REQ-0201; receiver available
+  sample: every acceptance criterion (happy, edge, error) of REQ-0083, REQ-0084, REQ-0085, REQ-0086, REQ-0088, REQ-0089, REQ-0090, REQ-0091, REQ-0092, REQ-0094, REQ-0148, REQ-0149, REQ-0150, REQ-0151, REQ-0192, REQ-0193, REQ-0198, REQ-0199, REQ-0201, REQ-0264; receiver available
 events:
 - tbo.voz_inicio.start
 - tbo.voz_inicio.end
@@ -710,3 +710,130 @@ derived_from: voz-inicio#INV-3
 refines: REQ-0024
 ```
 
+## REQ-0261
+
+```yaml requirement
+uid: REQ-0261
+level: software
+kind: functional
+criticality: medium
+statement: En reposo, el _panel de voz_ muestra en _captura_ únicamente el orbe, su estado y el micrófono.
+acceptance_criteria:
+- case: happy
+  given: _captura_ con voz en reposo, sin fallo de voz, permiso denegado ni falta de micrófono previos
+  when: se mira el _panel de voz_
+  then: muestra únicamente el orbe (solving), MODO REPOSO ACTIVO y el botón de micrófono
+- case: edge
+  given: _captura_ con voz en reposo
+  when: se buscan un encabezado, el distintivo Gemini Live y un cuadro de texto
+  then: no aparecen
+feasibility: Viable; se aparta del prototipo por decisión del cliente.
+size: S
+environment: none
+derived_from: voz-inicio#INV-13
+refines: REQ-0002
+```
+
+## REQ-0262
+
+```yaml requirement
+uid: REQ-0262
+level: software
+kind: functional
+criticality: medium
+statement: Con la _sesión de voz_ lista, el _panel de voz_ muestra únicamente el orbe, su estado y el micrófono.
+acceptance_criteria:
+- case: happy
+  given: _sesión de voz_ lista y ninguna propuesta por confirmar
+  when: se mira el _panel de voz_
+  then: muestra únicamente el orbe (listening), ESCUCHANDO VOZ ACTIVA y el botón de micrófono
+- case: edge
+  given: _sesión de voz_ lista
+  when: se buscan un encabezado, el distintivo Gemini Live y un cuadro de texto
+  then: no aparecen
+feasibility: Viable con los estados de voz existentes.
+size: S
+environment: none
+derived_from: voz-inicio#INV-13
+refines: REQ-0002
+```
+
+## REQ-0263
+
+```yaml requirement
+uid: REQ-0263
+level: software
+kind: functional
+criticality: medium
+statement: El _panel de voz_ muestra la conexión y la confirmación de una propuesta sólo mientras ocurren.
+acceptance_criteria:
+- case: happy
+  given: voz en reposo
+  when: se pulsa el micrófono
+  then: el panel indica Conectando hasta que la _sesión de voz_ está lista o falla
+- case: happy
+  given: _sesión de voz_ lista
+  when: surge un _conflicto manual_
+  then: la confirmación aparece en el panel hasta que se resuelve o se cancela
+- case: edge
+  given: confirmación resuelta o cancelada
+  when: se mira el _panel de voz_
+  then: ya no la muestra
+feasibility: Viable con los estados de voz existentes.
+size: S
+environment: none
+derived_from: voz-inicio#INV-13
+refines: REQ-0002
+```
+
+## REQ-0264
+
+```yaml requirement
+uid: REQ-0264
+level: software
+kind: functional
+criticality: high
+statement: Tras un fallo de voz, el aviso recuperable permanece en _captura_ hasta la siguiente pulsación del micrófono.
+acceptance_criteria:
+- case: happy
+  given: _captura_ con la voz iniciándose o activa
+  when: la voz falla, se deniega el permiso o no hay micrófono
+  then: el _panel de voz_ muestra el orbe (solving) con el aviso recuperable
+- case: edge
+  given: aviso recuperable visible
+  when: el _visitante_ sigue escribiendo
+  then: el aviso permanece
+- case: error
+  given: aviso recuperable visible
+  when: se pulsa el micrófono
+  then: el aviso desaparece y empieza un intento nuevo
+feasibility: Viable con el aviso existente.
+size: S
+environment: none
+derived_from: voz-inicio#INV-13
+refines: REQ-0002
+```
+
+## REQ-0265
+
+```yaml requirement
+uid: REQ-0265
+level: software
+kind: functional
+criticality: medium
+statement: Fuera de _captura_, el _panel de voz_ conserva el aspecto de reposo sin botón de micrófono.
+acceptance_criteria:
+- case: happy
+  given: _revisión_, _envío pendiente_ o _solicitud_ aceptada
+  when: se mira el _panel de voz_
+  then: muestra únicamente el orbe (solving) y MODO REPOSO ACTIVO
+- case: edge
+  given: aviso recuperable visible en _captura_
+  when: se pasa a _revisión_
+  then: el panel no muestra el aviso ni el botón de micrófono
+feasibility: Viable con los estados existentes.
+size: S
+environment: none
+derived_from: voz-inicio#INV-13
+refines: REQ-0002
+```
