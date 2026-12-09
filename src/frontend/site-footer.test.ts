@@ -86,7 +86,8 @@ function textOf(node: ReactNode): string {
 function plain(html: string): string {
   const entities: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', '#x27': "'" };
   const unescaped = html.replace(/&(amp|lt|gt|quot|#x27);/g, (_all, name: string) => entities[name] as string);
-  return unescaped.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  const untagged = unescaped.replace(/<[^>]*>/g, ' ');
+  return untagged.replace(/\s+/g, ' ').trim();
 }
 
 const fakeEvent = () => ({ preventDefault: vi.fn(), stopPropagation: vi.fn(), currentTarget: {}, target: {} });

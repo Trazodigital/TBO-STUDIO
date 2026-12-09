@@ -84,7 +84,8 @@ function textOf(node: ReactNode): string {
 function plain(html: string): string {
   const entities: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', '#x27': "'" };
   const unescaped = html.replace(/&(amp|lt|gt|quot|#x27);/g, (_all, name: string) => entities[name] as string);
-  return unescaped.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  const untagged = unescaped.replace(/<[^>]*>/g, ' ');
+  return untagged.replace(/\s+/g, ' ').trim();
 }
 // ---- end of the tree probe ----
 
@@ -217,7 +218,8 @@ describe('faq-accordion — what it renders (REQ-0251, REQ-0252, REQ-0254)', () 
   it('opens its answer without a transition or an animation with reduced motion (REQ-0228)', () => {
     const { tree } = accordion(true);
     const styles = findAll(tree, (el) => el.props.style !== undefined).map((found) => found.el.props.style as object);
-    const animated = styles.filter((style) => Object.keys(style).some((name) => /^(animation|transition)/.test(name)));
+    const motion = /^(animation|transition)/;
+    const animated = styles.filter((style) => Object.keys(style).some((name) => motion.test(name)));
     const classes = findAll(tree, (el) => /\b(animate|transition)/.test(String(el.props.className ?? '')));
     expect([questions(tree).length, animated.length, classes.length]).toEqual([6, 0, 0]);
   });

@@ -97,14 +97,15 @@ const flat = (value: unknown) => JSON.stringify(value ?? {}).replace(/\s/g, '');
 const classOf = (el: Element) => String(el.props.className ?? '');
 
 const TITLE = '¿Por qué elegir TBO Studio?';
+const TEXTS = {
+  speed: 'Completa la consulta con el teclado o con la voz. Puedes alternar cuando quieras.',
+  privacy: 'El micrófono se activa sólo cuando lo pulsas. La consulta llega a TBO sólo cuando la confirmas.',
+  performance: 'TBO recibe tu contacto y los detalles del proyecto juntos, listos para revisar.',
+};
 const CARDS: [string, string, string][] = [
-  ['Velocidad', 'Escribe o habla', 'Completa la consulta con el teclado o con la voz. Puedes alternar cuando quieras.'],
-  [
-    'Privacidad',
-    'Tú decides qué se envía',
-    'El micrófono se activa sólo cuando lo pulsas. La consulta llega a TBO sólo cuando la confirmas.',
-  ],
-  ['Rendimiento', 'Todo en un resumen', 'TBO recibe tu contacto y los detalles del proyecto juntos, listos para revisar.'],
+  ['Velocidad', 'Escribe o habla', TEXTS.speed],
+  ['Privacidad', 'Tú decides qué se envía', TEXTS.privacy],
+  ['Rendimiento', 'Todo en un resumen', TEXTS.performance],
 ];
 const ACCENTS = ['#0D9488', '#06B6D4', '#3B82F6'];
 const PALETTE = ['#0D9488', '#06B6D4', '#3B82F6', '#34D399', '#0D1722', '#EAF1F5'];
@@ -126,7 +127,7 @@ describe('advantages-section — the entrance rule (share of the section in view
   });
 
   // @unit[advantages-section]
-  it.each([0, 0.01, 0.5, 1])('stays entered when the visitor leaves and comes back, at %f (REQ-0250 edge)', (share) => {
+  it.each([0, 0.01, 0.5, 1])('stays entered when the visitor leaves and comes back, at %f (REQ-0250)', (share) => {
     expect([advantagesEntered(true, share), advantagesEntered(false, 0.01)]).toEqual([true, false]);
   });
 
@@ -193,7 +194,8 @@ describe('advantages-section — glass cards (REQ-0232, radius 28 px)', () => {
   };
   const translucent = (el: Element) => {
     const inStyle = /"background(Color)?":"rgba?\([^)]*,0?\.\d+\)"/.test(flat(el.props.style));
-    const inClass = /\bbg-[a-z]+(-\d+)?\/\d+\b/.test(classOf(el)) || /\bbg-\[rgba?\([^\]]*,0?\.\d+\)\]/.test(classOf(el));
+    const classes = classOf(el);
+    const inClass = /\bbg-[a-z]+(-\d+)?\/\d+\b/.test(classes) || /\bbg-\[rgba?\([^\]]*,0?\.\d+\)\]/.test(classes);
     return inStyle || inClass;
   };
 

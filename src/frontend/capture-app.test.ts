@@ -701,7 +701,9 @@ describe('capture-app — a failing sink changes and delays nothing (REQ-0093, R
 describe('capture-app — the inquiry section: heading, cards and layout (REQ-0246, REQ-0247, REQ-0232, D30)', () => {
   const page = (controller: CaptureController, still = false) =>
     renderToStaticMarkup(createElement(CaptureApp, { controller, still } as never));
-  const unescape = (markup: string) => markup.replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&amp;/g, '&');
+  const ENTITIES: Record<string, string> = { quot: '"', '#x27': "'", amp: '&' };
+  const decode = (_all: string, name: string) => ENTITIES[name] as string;
+  const unescape = (markup: string) => markup.replace(/&(quot|#x27|amp);/g, decode);
   const cardTag = (markup: string, card: 'form' | 'voice') =>
     markup.match(new RegExp(`<[a-z]+[^>]*data-card="${card}"[^>]*>`))?.[0] ?? '';
   const SENTENCE =
@@ -740,11 +742,8 @@ describe('capture-app — the inquiry section: heading, cards and layout (REQ-02
     const h = harness();
     await h.act(...TO_REVIEW);
     const markup = page(h.controller);
-    expect([markup.includes('TU BRIEF'), markup.includes('Inicia una consulta'), cardTag(markup, 'form') !== '']).toEqual([
-      true,
-      false,
-      true,
-    ]);
+    const texts = [markup.includes('TU BRIEF'), markup.includes('Inicia una consulta')];
+    expect([...texts, cardTag(markup, 'form') !== '']).toEqual([true, false, true]);
   });
 
   // @unit[capture-app]
@@ -759,7 +758,9 @@ describe('capture-app — the inquiry section: heading, cards and layout (REQ-02
   it('sets the row at 72 % and 28 % from 1024 px of window width, and stacks below it (REQ-0246 happy, edge)', () => {
     const markup = unescape(page(harness().controller));
     const row = markup.match(/class="[^"]*\blg:[^"]*72fr[^"]*28fr[^"]*"/)?.[0] ?? '';
-    const stacked = markup.match(/class="[^"]*\bgrid-cols-1\b[^"]*\blg:[^"]*72fr/) ?? markup.match(/class="[^"]*\bflex-col\b[^"]*\blg:/);
+    const gridStack = markup.match(/class="[^"]*\bgrid-cols-1\b[^"]*\blg:[^"]*72fr/);
+    const flexStack = markup.match(/class="[^"]*\bflex-col\b[^"]*\blg:/);
+    const stacked = gridStack ?? flexStack;
     expect([row !== '', stacked !== null, /\bmd:[^"]*\b72fr/.test(markup)]).toEqual([true, true, false]);
   });
 
@@ -769,25 +770,27 @@ describe('capture-app — the inquiry section: heading, cards and layout (REQ-02
     ['review', TO_REVIEW],
     ['submitting', [...TO_REVIEW, SUBMIT]],
     ['accepted', [...TO_REVIEW, SUBMIT]],
-  ])('draws both cards as glass with radius 28 px in %s, the form card the same in every mode (REQ-0232)', async (mode, actions) => {
+  ])('draws both cards as glass with radius 28 px in %s (REQ-0232)', async (mode, actions) => {
     const h = harness({ send: mode === 'submitting' ? () => new Promise(() => undefined) : acceptedSend });
     await h.act(...actions);
     const markup = unescape(page(h.controller));
     const radius = /rounded-\[28px\]|border-radius:\s*28px/;
     const glass = /backdrop-blur|backdrop-filter:\s*blur/;
     const tags = (['form', 'voice'] as const).map((card) => cardTag(markup, card));
-    expect([h.controller.getState().mode, tags.every((tag) => radius.test(tag) && glass.test(tag))]).toEqual([mode, true]);
+    const allGlass = tags.every((tag) => radius.test(tag) && glass.test(tag));
+    expect([h.controller.getState().mode, allGlass]).toEqual([mode, true]);
   });
 
   // @unit[capture-app]
   it('gives the form card one style in capture, review, submitting and accepted (REQ-0232 edge)', async () => {
     const styles: string[] = [];
-    for (const [actions, send] of [
+    const cases = [
       [[], acceptedSend],
       [TO_REVIEW, acceptedSend],
       [[...TO_REVIEW, SUBMIT], () => new Promise<never>(() => undefined)],
       [[...TO_REVIEW, SUBMIT], acceptedSend],
-    ] as const) {
+    ] as const;
+    for (const [actions, send] of cases) {
       const h = harness({ send: send as Send });
       await h.act(...actions);
       styles.push(cardTag(page(h.controller), 'form'));
@@ -806,7 +809,8 @@ describe('capture-app — the inquiry section: heading, cards and layout (REQ-02
   it('has the contact fields at once, with no entrance animation and nothing hidden (REQ-0030, REQ-0191, D30)', () => {
     const markup = unescape(page(harness().controller));
     const hidden = /opacity:\s*0\s*[;"]|\binvisible\b|\banimate-|animation:|\bopacity-0\b/.test(markup);
-    expect([markup.includes('DATOS DE CONTACTO'), markup.includes('name="name"'), hidden]).toEqual([true, true, false]);
+    const fields = [markup.includes('DATOS DE CONTACTO'), markup.includes('name="name"')];
+    expect([...fields, hidden]).toEqual([true, true, false]);
   });
 
   // @unit[capture-app]
@@ -816,11 +820,8 @@ describe('capture-app — the inquiry section: heading, cards and layout (REQ-02
     const before = h.controller.getState();
     const moving = page(h.controller, false);
     const still = page(h.controller, true);
-    expect([h.controller.getState() === before, moving.includes('Correo Corporativo'), still.includes('Correo Corporativo')]).toEqual([
-      true,
-      true,
-      true,
-    ]);
+    const kept = [moving.includes('Correo Corporativo'), still.includes('Correo Corporativo')];
+    expect([h.controller.getState() === before, ...kept]).toEqual([true, true, true]);
     expect([h.createVoiceSession.mock.calls.length, h.send.mock.calls.length]).toEqual([0, 0]);
   });
 });
@@ -913,7 +914,8 @@ describe('capture-app — the voice notice across steps (REQ-0264, REQ-0265)', (
     await h.act(MIC);
     closeWithFailure(h);
     await h.act(MIC);
-    expect([h.controller.getState().voiceError, h.controller.getState().mode, noticeIn(h)]).toEqual([null, 'voice-starting', false]);
+    const state = h.controller.getState();
+    expect([state.voiceError, state.mode, noticeIn(h)]).toEqual([null, 'voice-starting', false]);
   });
 
   // @unit[capture-app]

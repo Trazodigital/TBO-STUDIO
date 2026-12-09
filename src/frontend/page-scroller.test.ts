@@ -58,7 +58,13 @@ interface Options {
 function world(options: Options = {}) {
   vi.useFakeTimers();
   const rects: Record<RectId, SectionRect> = Object.assign({}, RECTS, options.rects);
-  const state = { scrollY: options.scrollY ?? 0, now: 0, hash: options.hash ?? '', busy: options.busy ?? false, active: false };
+  const state = {
+    scrollY: options.scrollY ?? 0,
+    now: 0,
+    hash: options.hash ?? '',
+    busy: options.busy ?? false,
+    active: false,
+  };
   const wheels: ((event: WheelEventLike) => void)[] = [];
   const touches: ((event: TouchEventLike) => void)[] = [];
   const scrolls: (() => void)[] = [];
@@ -182,7 +188,8 @@ describe('page-scroller — one glide per wheel gesture (REQ-0219, wheel thresho
     w.advance(100);
     const early = w.state.scrollY;
     w.advance(1000);
-    expect([event.preventDefault.mock.calls.length, early > 0 && early < 1064, w.state.scrollY]).toEqual([1, true, 1064]);
+    const prevented = event.preventDefault.mock.calls.length;
+    expect([prevented, early > 0 && early < 1064, w.state.scrollY]).toEqual([1, true, 1064]);
   });
 
   // @unit[page-scroller]
@@ -254,7 +261,7 @@ describe('page-scroller — one glide per wheel gesture (REQ-0219, wheel thresho
   });
 
   // @unit[page-scroller]
-  it.each([11, -11, 0, 1])('prevents the default of a wheel of %i px but starts no glide (just outside the threshold)', (delta) => {
+  it.each([11, -11, 0, 1])('prevents a %i px wheel but starts no glide (just outside the threshold)', (delta) => {
     const w = world({ scrollY: 1064 });
     w.attach();
     const event = w.wheel(delta);
@@ -373,7 +380,7 @@ describe('page-scroller — only over the panel track, tolerance 20 px (REQ-0219
     [2220, 40, 0],
     [2240, 40, 0],
     [0, -40, 1],
-  ])('at %i a wheel of %i is prevented %i time(s): up to 20 px past the end, never down within 20 px', (y, delta, times) => {
+  ])('at %i a wheel of %i is prevented %i time(s) (tolerance 20 px at the end of the track)', (y, delta, times) => {
     const w = world({ scrollY: y });
     w.attach();
     const event = w.wheel(delta);
@@ -395,11 +402,12 @@ describe('page-scroller — only over the panel track, tolerance 20 px (REQ-0219
     w.attach();
     const event = w.wheel(60);
     w.advance(1200);
-    expect([w.registered.includes('wheel'), event.preventDefault.mock.calls.length, w.calls.length]).toEqual([true, 0, 0]);
+    const prevented = event.preventDefault.mock.calls.length;
+    expect([w.registered.includes('wheel'), prevented, w.calls.length]).toEqual([true, 0, 0]);
   });
 
   // @unit[page-scroller]
-  it.each([2300, 3200, 3900, 4500, 4740])('intercepts no wheel and no touch at %i: the inquiry, advantages, questions, footer', (y) => {
+  it.each([2300, 3200, 3900, 4500, 4740])('intercepts no wheel and no touch at %i, past the panel track', (y) => {
     const w = world({ scrollY: y });
     w.attach();
     const wheels = [w.wheel(100), w.wheel(-100)];
@@ -595,11 +603,8 @@ describe('page-scroller — the panel progress, 0..1', () => {
     const seen: number[] = [];
     w.scroller.subscribe((value) => void seen.push(value));
     w.scroll();
-    expect([w.scroller.getProgress(), seen.length, seen[0]].map((value) => (value === undefined ? Number.NaN : Math.round(value * 1e9) / 1e9 + 0))).toEqual([
-      progress,
-      1,
-      progress,
-    ]);
+    const clean = (value?: number) => (value === undefined ? Number.NaN : Math.round(value * 1e9) / 1e9 + 0);
+    expect([clean(w.scroller.getProgress()), seen.length, clean(seen[0])]).toEqual([progress, 1, progress]);
   });
 
   // @unit[page-scroller]
@@ -883,13 +888,21 @@ describe('page-scroller — the rest points (D18)', () => {
   // @unit[page-scroller]
   it('has the three rest points at 0, 0.475 and 1 of a track of 2240 px of scroll', () => {
     const reached: number[] = [];
-    for (const [from, delta] of [[0, 40], [1064, 40], [2240, -40]] as const) {
+    const gestures = [
+      [0, 40],
+      [1064, 40],
+      [2240, -40],
+    ] as const;
+    for (const [from, delta] of gestures) {
       const w = world({ scrollY: from });
       w.attach();
       w.wheel(delta);
       w.advance(1100);
       reached.push(w.state.scrollY);
     }
-    expect([reached, REST]).toEqual([[1064, 2240, 1064], [0, 1064, 2240]]);
+    expect([reached, REST]).toEqual([
+      [1064, 2240, 1064],
+      [0, 1064, 2240],
+    ]);
   });
 });

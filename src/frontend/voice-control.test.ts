@@ -332,9 +332,10 @@ describe('voice-control — the minimal panel (REQ-0261, REQ-0262, REQ-0263, REQ
     ['accepted', journey({ mode: 'accepted' }), 'MODO REPOSO ACTIVO'],
   ];
   const FAILED = { cause: 'failure', code: 'connect_failed' } as const;
+  const LATE = ['review', 'submitting', 'accepted'] as const;
 
   // @unit[voice-control]
-  it.each(STATES)('in %s says only its state line, %j, and nothing else as text (REQ-0261, REQ-0262)', (_mode, state, line) => {
+  it.each(STATES)('in %s says only its state line, %j (REQ-0261, REQ-0262)', (_mode, state, line) => {
     const { tree } = control(state);
     expect(lines(tree)).toBe(line);
   });
@@ -354,7 +355,11 @@ describe('voice-control — the minimal panel (REQ-0261, REQ-0262, REQ-0263, REQ
       const button = mic(control(state).tree);
       return [Boolean(button), textOf(button?.el).trim()];
     });
-    expect(labelled).toEqual([[true, ''], [true, ''], [true, '']]);
+    expect(labelled).toEqual([
+      [true, ''],
+      [true, ''],
+      [true, ''],
+    ]);
   });
 
   // @unit[voice-control]
@@ -372,7 +377,8 @@ describe('voice-control — the minimal panel (REQ-0261, REQ-0262, REQ-0263, REQ
     const { tree } = control(journey());
     const wrapper = findAll(tree, (el) => typeof el.props['data-orb'] === 'string')[0]?.el;
     const style = (wrapper?.props.style ?? {}) as { width?: unknown };
-    const sizes = [wrapper?.props.size, wrapper?.props['data-orb-size'], style.width].filter((value) => value !== undefined);
+    const declared = [wrapper?.props.size, wrapper?.props['data-orb-size'], style.width];
+    const sizes = declared.filter((value) => value !== undefined);
     expect(sizes.map((value) => parseInt(String(value), 10))).toContain(64);
   });
 
@@ -401,7 +407,8 @@ describe('voice-control — the minimal panel (REQ-0261, REQ-0262, REQ-0263, REQ
   // @unit[voice-control]
   it('shows the recoverable notice in capture, with the state line and the mic, until the mic is pressed (REQ-0264 happy)', () => {
     const { tree } = control(closedWith(FAILED));
-    expect([voiceError(tree).length, lines(tree).startsWith('MODO REPOSO ACTIVO'), Boolean(mic(tree))]).toEqual([1, true, true]);
+    const idle = lines(tree).startsWith('MODO REPOSO ACTIVO');
+    expect([voiceError(tree).length, idle, Boolean(mic(tree))]).toEqual([1, true, true]);
   });
 
   // @unit[voice-control]
@@ -426,7 +433,7 @@ describe('voice-control — the minimal panel (REQ-0261, REQ-0262, REQ-0263, REQ
   });
 
   // @unit[voice-control]
-  it.each(['review', 'submitting', 'accepted'] as const)('shows no notice in %s, even with an error in the state (REQ-0265)', (mode) => {
+  it.each(LATE)('shows no notice in %s, even with an error in the state (REQ-0265)', (mode) => {
     const { tree } = control(journey({ mode, voiceGeneration: 1, voiceError: FAILED }));
     expect([voiceError(tree).length, Boolean(mic(tree)), lines(tree)]).toEqual([0, false, 'MODO REPOSO ACTIVO']);
   });

@@ -457,7 +457,8 @@ describe('flow-telemetry — the presentation flow (REQ-0260, REQ-0266, REQ-0267
     telemetry.record('presentacion', 'error', 'canary.visitor@example.com' as never);
     const attributes = (pushEvent.mock.calls[1]?.[1] ?? {}) as object;
     const text = JSON.stringify(pushEvent.mock.calls);
-    expect([Object.keys(attributes).sort(), text.includes('canary')]).toEqual([['correlation_id', 'requirement'], false]);
+    const keys = Object.keys(attributes).sort();
+    expect([keys, text.includes('canary')]).toEqual([['correlation_id', 'requirement'], false]);
   });
 
   // @unit[flow-telemetry] @security[stored-data]

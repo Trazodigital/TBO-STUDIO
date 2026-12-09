@@ -97,7 +97,8 @@ function findAll(tree: ReactNode, predicate: (el: Element) => boolean): Found[] 
 function plain(html: string): string {
   const entities: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', '#x27': "'" };
   const unescaped = html.replace(/&(amp|lt|gt|quot|#x27);/g, (_all, name: string) => entities[name] as string);
-  return unescaped.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  const untagged = unescaped.replace(/<[^>]*>/g, ' ');
+  return untagged.replace(/\s+/g, ' ').trim();
 }
 // ---- end of the tree probe ----
 
@@ -175,7 +176,8 @@ function page(options: Options = {}) {
     matchMedia,
     now: () => options.now ?? MID_2031,
   });
-  const events = () => calls.map(([flow, phase, outcome]) => (outcome ? `${flow}:${phase}:${outcome}` : `${flow}:${phase}`));
+  const eventName = ([flow, phase, outcome]: RecordCall) => [flow, phase, outcome].filter(Boolean).join(':');
+  const events = () => calls.map(eventName);
   return {
     controller,
     capture,
@@ -202,6 +204,7 @@ function page(options: Options = {}) {
   };
 }
 
+const IDS: SectionId[] = ['inicio', 'captura', 'ventajas', 'preguntas'];
 const go = (section: SectionId): NavAction => ({ type: 'go', section });
 const OPEN: NavAction = { type: 'menu-open' };
 const CLOSE: NavAction = { type: 'menu-close' };
@@ -231,7 +234,7 @@ describe('landing-page — the presentation flow, 1 or 2 events per load (REQ-02
   });
 
   // @unit[landing-page]
-  it.each(['video_unavailable', 'autoplay_blocked'] as const)('records error %s when the video fails (REQ-0260)', (code) => {
+  it.each(['video_unavailable', 'autoplay_blocked'] as const)('records error %s when the video fails', (code) => {
     const p = page();
     p.controller.reportVideo({ kind: 'failed', code });
     expect(p.events()).toEqual(['presentacion:start', `presentacion:error:${code}`]);
@@ -310,11 +313,11 @@ describe('landing-page — reduced motion, read at load and on change (REQ-0228,
   it('asks the browser for (prefers-reduced-motion: reduce), once, and reads it into the state', () => {
     const still = page({ reduced: true });
     const normal = page({ reduced: false });
-    expect([still.queries, normal.queries, still.controller.getState().reducedMotion, normal.controller.getState().reducedMotion]).toEqual([
-      [QUERY],
-      [QUERY],
-      true,
-      false,
+    const asked = [still.queries, normal.queries];
+    const read = [still.controller.getState().reducedMotion, normal.controller.getState().reducedMotion];
+    expect([asked, read]).toEqual([
+      [[QUERY], [QUERY]],
+      [true, false],
     ]);
   });
 
@@ -326,11 +329,8 @@ describe('landing-page — reduced motion, read at load and on change (REQ-0228,
     p.changeMedia(true);
     const on = [p.controller.getState().reducedMotion, listener.mock.calls.length > 0];
     p.changeMedia(false);
-    expect([on, p.controller.getState().reducedMotion, p.scroller.setReducedMotion.mock.calls]).toEqual([
-      [true, true],
-      false,
-      [[true], [false]],
-    ]);
+    const told = vi.mocked(p.scroller.setReducedMotion).mock.calls;
+    expect([on, p.controller.getState().reducedMotion, told]).toEqual([[true, true], false, [[true], [false]]]);
   });
 
   // @unit[landing-page]
@@ -373,10 +373,8 @@ describe('landing-page — the scroller and the inquiry (REQ-0227, REQ-0244, REQ
   it('attaches the scroller once, with the preference read at load', () => {
     const normal = page({ reduced: false });
     const still = page({ reduced: true });
-    expect([normal.attach.mock.calls.map(([a]) => a.reducedMotion), still.attach.mock.calls.map(([a]) => a.reducedMotion)]).toEqual([
-      [false],
-      [true],
-    ]);
+    const readAtLoad = (attach: typeof normal.attach) => attach.mock.calls.map(([attached]) => attached.reducedMotion);
+    expect([readAtLoad(normal.attach), readAtLoad(still.attach)]).toEqual([[false], [true]]);
   });
 
   // @unit[landing-page]
@@ -399,7 +397,8 @@ describe('landing-page — the scroller and the inquiry (REQ-0227, REQ-0244, REQ
     p.setProgress(0.475);
     const middle = p.controller.getState().panelProgress;
     p.setProgress(1);
-    expect([start, middle, p.controller.getState().panelProgress, listener.mock.calls.length > 0]).toEqual([0.25, 0.475, 1, true]);
+    const end = p.controller.getState().panelProgress;
+    expect([start, middle, end, listener.mock.calls.length > 0]).toEqual([0.25, 0.475, 1, true]);
   });
 
   // @unit[landing-page]
@@ -480,19 +479,16 @@ describe('landing-page — the menu (REQ-0241, REQ-0242, REQ-0243)', () => {
   });
 
   // @unit[landing-page]
-  it.each(SECTION_IDS.length > 0 ? SECTION_IDS : (['inicio', 'captura', 'ventajas', 'preguntas'] as SectionId[]))(
-    'asks the scroller to go to %s, as a request of its own with the menu closed',
-    (section) => {
-      const p = page();
-      p.controller.act(go(section));
-      const last = p.requests.at(-1);
-      expect([last, p.requests.some((request) => request.kind === 'lock'), p.controller.getState().menuOpen]).toEqual([
-        { kind: 'go', section },
-        false,
-        false,
-      ]);
-    },
-  );
+  it.each(IDS)('asks the scroller to go to %s, as a request of its own with the menu closed', (section) => {
+    const p = page();
+    p.controller.act(go(section));
+    const locked = p.requests.some((request) => request.kind === 'lock');
+    expect([p.requests.at(-1), locked, p.controller.getState().menuOpen]).toEqual([
+      { kind: 'go', section },
+      false,
+      false,
+    ]);
+  });
 
   // @unit[landing-page]
   it('asks nothing of the scroller to close a menu that is not open', () => {
@@ -518,8 +514,6 @@ describe('landing-page — the menu (REQ-0241, REQ-0242, REQ-0243)', () => {
 });
 
 describe('landing-page — the page in its approved order (REQ-0208, REQ-0214, REQ-0234; anchors 4..4)', () => {
-  const IDS: SectionId[] = ['inicio', 'captura', 'ventajas', 'preguntas'];
-
   // @unit[landing-page]
   it('exposes exactly the four section anchors, in the page order (anchor count 4..4)', () => {
     expect([SECTION_IDS.length, [...SECTION_IDS]]).toEqual([4, IDS]);
@@ -531,14 +525,17 @@ describe('landing-page — the page in its approved order (REQ-0208, REQ-0214, R
     const closed = IDS.map((id) => p.html().split(`id="${id}"`).length - 1);
     p.controller.act(OPEN);
     const open = IDS.map((id) => p.html().split(`id="${id}"`).length - 1);
-    expect([closed, open]).toEqual([[1, 1, 1, 1], [1, 1, 1, 1]]);
+    expect([closed, open]).toEqual([
+      [1, 1, 1, 1],
+      [1, 1, 1, 1],
+    ]);
   });
 
   // @unit[landing-page]
   it('puts the video, then inicio, captura, ventajas, preguntas and the footer in that order, inside main (REQ-0214 happy)', () => {
     const html = page().html();
-    const at = (needle: string) => html.indexOf(needle);
-    const marks = [at('<main'), at('<video'), at('id="inicio"'), at('id="captura"'), at('id="ventajas"'), at('id="preguntas"'), at('<footer')];
+    const needles = ['<main', '<video', 'id="inicio"', 'id="captura"', 'id="ventajas"', 'id="preguntas"', '<footer'];
+    const marks = needles.map((needle) => html.indexOf(needle));
     const ordered = marks.every((mark, i) => mark >= 0 && (i === 0 || mark > (marks[i - 1] ?? 0)));
     expect([ordered, html.includes('</main>')]).toEqual([true, true]);
   });
@@ -553,7 +550,8 @@ describe('landing-page — the page in its approved order (REQ-0208, REQ-0214, R
   it('renders the inquiry inside captura from the load: DATOS DE CONTACTO, the title, no route to choose (REQ-0030, REQ-0131)', () => {
     const html = page().html();
     const inquiry = html.slice(html.indexOf('id="captura"'), html.indexOf('id="ventajas"'));
-    expect([inquiry.includes('DATOS DE CONTACTO'), plain(inquiry).includes('Captura inteligente')]).toEqual([true, true]);
+    const heading = plain(inquiry).includes('Captura inteligente');
+    expect([inquiry.includes('DATOS DE CONTACTO'), heading]).toEqual([true, true]);
   });
 
   // @unit[landing-page]
@@ -575,7 +573,8 @@ describe('landing-page — the page in its approved order (REQ-0208, REQ-0214, R
 });
 
 describe('landing-page — every link, and what the page loads (REQ-0234, REQ-0211, REQ-0217, REQ-0233)', () => {
-  const hrefs = (html: string) => [...html.matchAll(/href="([^"]*)"/g)].map((match) => (match[1] ?? '').replace(/&amp;/g, '&'));
+  const clean = (href: string | undefined) => (href ?? '').replace(/&amp;/g, '&');
+  const hrefs = (html: string) => [...html.matchAll(/href="([^"]*)"/g)].map((match) => clean(match[1]));
   const GITHUB = /^https:\/\/github\.com\//;
 
   // @unit[landing-page]
@@ -586,12 +585,9 @@ describe('landing-page — every link, and what the page loads (REQ-0234, REQ-02
     p.controller.act(OPEN);
     const open = internal(p.html());
     const known = new Set(['#inicio', '#captura', '#ventajas', '#preguntas']);
-    expect([closed.every((href) => known.has(href)), open.every((href) => known.has(href)), new Set(closed).size, new Set(open).size]).toEqual([
-      true,
-      true,
-      4,
-      4,
-    ]);
+    const closedKnown = closed.every((href) => known.has(href));
+    const openKnown = open.every((href) => known.has(href));
+    expect([closedKnown, openKnown, new Set(closed).size, new Set(open).size]).toEqual([true, true, 4, 4]);
   });
 
   // @unit[landing-page]
@@ -605,7 +601,9 @@ describe('landing-page — every link, and what the page loads (REQ-0234, REQ-02
   it('loads nothing from outside the site: every source is a site path, no stylesheet, font or script (REQ-0211, REQ-0233)', () => {
     const html = page().html();
     const sources = [...html.matchAll(/\b(?:src|poster)="([^"]*)"/g)].map((match) => match[1] ?? '');
-    const remote = /<(?:link|script)\b[^>]*(?:href|src)="(?:https?:)?\/\//.test(html) || /@import|url\(\s*["']?(?:https?:)?\/\//.test(html);
+    const remoteTag = /<(?:link|script)\b[^>]*(?:href|src)="(?:https?:)?\/\//.test(html);
+    const remoteCss = /@import|url\(\s*["']?(?:https?:)?\/\//.test(html);
+    const remote = remoteTag || remoteCss;
     const siteOnly = sources.every((source) => source.startsWith('/') && !source.startsWith('//'));
     expect([sources.length > 0, siteOnly, remote]).toEqual([true, true, false]);
   });
@@ -614,11 +612,8 @@ describe('landing-page — every link, and what the page loads (REQ-0234, REQ-02
   it('sets the theme on the page itself: #0D1722 behind, #EAF1F5 text, the Helvetica stack, no font downloaded (REQ-0231, REQ-0233)', () => {
     const html = plain(page().html()) + page().html().replace(/&quot;/g, '"');
     const lower = html.toLowerCase();
-    expect([lower.includes('#0d1722'), lower.includes('#eaf1f5'), html.includes('"Helvetica Neue", Helvetica, Arial, sans-serif')]).toEqual([
-      true,
-      true,
-      true,
-    ]);
+    const stack = html.includes('"Helvetica Neue", Helvetica, Arial, sans-serif');
+    expect([lower.includes('#0d1722'), lower.includes('#eaf1f5'), stack]).toEqual([true, true, true]);
     expect(/@font-face|fonts\.(googleapis|gstatic)\.com/.test(html)).toBe(false);
   });
 
@@ -629,7 +624,8 @@ describe('landing-page — every link, and what the page loads (REQ-0234, REQ-02
     p.controller.reportVideo({ kind: 'failed', code: 'video_unavailable' });
     p.controller.reportVideo({ kind: 'failed', code: 'autoplay_blocked' });
     const after = p.html();
-    expect([plain(before).includes('DATOS DE CONTACTO'), after === before, hrefs(after).length > 0]).toEqual([true, true, true]);
+    const hasForm = plain(before).includes('DATOS DE CONTACTO');
+    expect([hasForm, after === before, hrefs(after).length > 0]).toEqual([true, true, true]);
   });
 });
 
@@ -663,7 +659,8 @@ describe('landing-page — links go through the scroller (REQ-0212, REQ-0221, RE
     p.controller.act(OPEN);
     const { tree } = p.probe();
     const dialog = findAll(tree, (el) => el.props.role === 'dialog')[0];
-    const inside = internalLinks(dialog?.el.props.children as ReactNode).find(({ el }) => el.props.href === '#ventajas');
+    const links = internalLinks(dialog?.el.props.children as ReactNode);
+    const inside = links.find(({ el }) => el.props.href === '#ventajas');
     if (inside) press(inside.el);
     expect([inside !== undefined, p.requests, p.controller.getState().menuOpen]).toEqual([
       true,
