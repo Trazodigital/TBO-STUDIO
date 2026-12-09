@@ -24,7 +24,8 @@
 // A visitor's stop is 150 ms with no `scroll` event of the port; the scroller's own scrollTo calls do not make
 // one in the tests, so what the port fires after the scroller's own centring (a `scroll` event) is the case "the
 // page's own centrings are not the visitor's" tests through the count of centrings. The page's bottom end is the
-// bottom of the footer's rectangle minus the window height.
+// bottom of the footer's rectangle minus the window height. The progress is read two ways, `getProgress()` and the
+// value a subscriber is told on a `scroll` event of the port; both are the clamped fraction.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SectionId } from './landing-page';
 import {
@@ -591,7 +592,14 @@ describe('page-scroller — the panel progress, 0..1', () => {
   ])('is the fraction of the track scrolled: at %i, %f (clamped to 0..1)', (y, progress) => {
     const w = world({ scrollY: y });
     w.attach();
-    expect(w.scroller.getProgress()).toBeCloseTo(progress, 9);
+    const seen: number[] = [];
+    w.scroller.subscribe((value) => void seen.push(value));
+    w.scroll();
+    expect([w.scroller.getProgress(), seen.length, seen[0]].map((value) => (value === undefined ? Number.NaN : Math.round(value * 1e9) / 1e9 + 0))).toEqual([
+      progress,
+      1,
+      progress,
+    ]);
   });
 
   // @unit[page-scroller]

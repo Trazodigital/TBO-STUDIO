@@ -18,7 +18,8 @@
 // it subscribes to the scroller's progress and to the media query's `change`. The year is read from `now()` (the
 // tests use a date in the middle of a year, whatever the time zone). `act` takes a NavAction: `go` asks the scroller
 // to go to its section and, when the menu is open, first closes it and asks to unlock; with the menu closed it asks
-// for nothing else. `reportVideo` is the video's first outcome; later ones are dropped. A rendered anchor with an
+// for nothing else, and `menu-close` with the menu already closed asks for nothing at all (no unlock either). A
+// subscriber is told of every change of the preference and hears nothing after it unsubscribes. `reportVideo` is the video's first outcome; later ones are dropped. A rendered anchor with an
 // internal href has an `onClick` that calls `preventDefault` and ends in `act({type: 'go', ...})` (the units' own
 // behaviour is tested in their files; this file tests the wiring). The capture controller is the real one over
 // doubles, with the `isBusy()` of the design. The markup is read as text and through the tree probe.
@@ -277,7 +278,11 @@ describe('landing-page — the presentation flow, 1 or 2 events per load (REQ-02
     p.capture.dispatch({ type: 'field-typed', field: 'name', value: 'Ana López' } as never);
     p.controller.reportVideo({ kind: 'failed', code: 'video_unavailable' });
     const arguments_ = p.telemetry.record.mock.calls.map((args) => args.length);
-    expect([arguments_.every((count) => count <= 3), JSON.stringify(p.calls).includes('Ana')]).toEqual([true, false]);
+    expect([p.events(), arguments_.every((count) => count <= 3), JSON.stringify(p.calls).includes('Ana')]).toEqual([
+      ['presentacion:start', 'presentacion:error:video_unavailable'],
+      true,
+      false,
+    ]);
   });
 
   // @unit[landing-page]
@@ -347,9 +352,11 @@ describe('landing-page — reduced motion, read at load and on change (REQ-0228,
     const p = page();
     const listener = vi.fn();
     const stop = p.controller.subscribe(listener);
-    stop();
     p.changeMedia(true);
-    expect(listener.mock.calls.length).toBe(0);
+    const heard = listener.mock.calls.length;
+    stop();
+    p.changeMedia(false);
+    expect([heard > 0, listener.mock.calls.length]).toEqual([true, heard]);
   });
 
   // @unit[landing-page]
@@ -409,7 +416,7 @@ describe('landing-page — the scroller and the inquiry (REQ-0227, REQ-0244, REQ
     vi.stubGlobal('fetch', fetchSpy);
     const p = page();
     const before = p.capture.getState();
-    p.html();
+    const rendered = p.html();
     p.controller.act(OPEN);
     p.controller.act(go('captura'));
     p.controller.act(go('inicio'));
@@ -417,7 +424,19 @@ describe('landing-page — the scroller and the inquiry (REQ-0227, REQ-0244, REQ
     p.changeMedia(true);
     p.setProgress(0.5);
     p.html();
-    expect([p.inquiryCalls(), p.sessions.mock.calls.length, p.send.mock.calls.length, fetchSpy.mock.calls.length, p.capture.getState() === before]).toEqual([
+    expect([
+      rendered.includes('id="captura"'),
+      p.requests,
+      p.events(),
+      p.inquiryCalls(),
+      p.sessions.mock.calls.length,
+      p.send.mock.calls.length,
+      fetchSpy.mock.calls.length,
+      p.capture.getState() === before,
+    ]).toEqual([
+      true,
+      [{ kind: 'lock' }, { kind: 'unlock' }, { kind: 'go', section: 'captura' }, { kind: 'go', section: 'inicio' }],
+      ['presentacion:start', 'presentacion:error:video_unavailable'],
       [0, 0],
       0,
       0,
@@ -479,7 +498,9 @@ describe('landing-page — the menu (REQ-0241, REQ-0242, REQ-0243)', () => {
   it('asks nothing of the scroller to close a menu that is not open', () => {
     const p = page();
     p.controller.act(CLOSE);
-    expect([p.controller.getState().menuOpen, p.requests.some((request) => request.kind === 'lock')]).toEqual([false, false]);
+    const asked = [...p.requests];
+    p.controller.act(OPEN);
+    expect([p.controller.getState().menuOpen, asked, p.requests]).toEqual([true, [], [{ kind: 'lock' }]]);
   });
 
   // @unit[landing-page]
@@ -655,8 +676,9 @@ describe('landing-page — links go through the scroller (REQ-0212, REQ-0221, RE
   it('presses nothing of the inquiry when a link is pressed (REQ-0244)', () => {
     const p = page();
     const { tree } = p.probe();
-    internalLinks(tree).forEach(({ el }) => press(el));
-    expect(p.inquiryCalls()).toEqual([0, 0]);
+    const links = internalLinks(tree);
+    links.forEach(({ el }) => press(el));
+    expect([links.length >= 6, p.requests.length, p.inquiryCalls()]).toEqual([true, links.length, [0, 0]]);
   });
 });
 
@@ -668,10 +690,12 @@ describe('landing-page — what the visitor wrote never reaches the page as mark
     p.capture.dispatch({ type: 'field-typed', field: 'name', value: hostile } as never);
     const html = p.html();
     p.controller.reportVideo({ kind: 'playing' });
-    expect([html.includes('<img src=x'), html.includes('<script>alert'), JSON.stringify(p.calls).includes('alert')]).toEqual([
-      false,
-      false,
-      false,
-    ]);
+    expect([
+      html.includes('id="captura"') && html.includes('DATOS DE CONTACTO'),
+      html.includes('<img src=x'),
+      html.includes('<script>alert'),
+      p.events(),
+      JSON.stringify(p.calls).includes('alert'),
+    ]).toEqual([true, false, false, ['presentacion:start', 'presentacion:end'], false]);
   });
 });
