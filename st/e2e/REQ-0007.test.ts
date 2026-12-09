@@ -11,6 +11,11 @@
  * - What the visitor is told is read on the page; a claim of a final storage or a completed
  *   follow-up would use words such as "completado", "guardado", "almacenado" or "registrado".
  *   The wording itself stays open (frontend design D17).
+ * - Corrected by the bridge tester (change request #44, stage 8): the check searched /complet/,
+ *   broader than the words above, and so matched the inquiry section's approved subtitle "...deja
+ *   que el asistente de voz complete los campos conversando contigo." (checkpoint 2), which claims no
+ *   receipt. It now searches exactly the participles this assumption names: /completad/ for
+ *   "completado" or "completada"; every other check is unchanged.
  * - "Changing the configured receiver" is a cold start of the functions with another
  *   LEAD_WEBHOOK_URL (test data, an Apps Script address of the same shape); the receiver there is
  *   the fake webhook answering 204 (st/support/product.ts, webhookAnswers).
@@ -52,7 +57,7 @@ describe('REQ-0007 — the product routes requests to the configured commercial 
     expect([
       state.mode,
       world.page().includes('data-outcome="accepted"'),
-      /complet|guardad|almacenad|registrad/i.test(world.page()),
+      /completad|guardad|almacenad|registrad/i.test(world.page()),
     ]).toEqual(['review', false, false]);
   });
 
