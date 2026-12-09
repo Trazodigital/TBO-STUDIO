@@ -582,6 +582,73 @@ Tests and stubs in `src/frontend/`, one module per unit named after it.
   `build` is imported statically from `vite`, which `package.json` declares at
   7.3.8 as the stack does, and the output is typed with Vite's own Rollup
   types.
+- **Page and presentation (change request #44).** Eight new units, one module
+  each in `src/frontend/`: `landing-page.tsx`, `site-navigation.tsx`,
+  `narrative-panels.tsx`, `background-video.tsx`, `page-scroller.ts`,
+  `advantages-section.tsx`, `faq-accordion.tsx`, `site-footer.tsx`; each has a
+  test file named after it and a stub (the signature and a default return).
+  `SectionId`, `NavAction` and `SECTION_IDS` live in `landing-page.tsx`, which
+  the design names but does not place; the other units import the types from
+  it. The design gives the new units no signatures beyond their inputs and
+  outputs, so the tests settle minimal ones, each repeated in its test file's
+  header and open to the architect:
+  `createLandingPage({capture, telemetry, scroller, matchMedia, now})` →
+  `{getState, subscribe, act, reportVideo}` and `LandingPage({controller})`;
+  `createPageScroller({port})` over a narrow `ScrollPort` (the browser's
+  scroll, wheel, touch, click, hash, focus, clock and frame functions) →
+  `{attach, request, setReducedMotion, getProgress, subscribe, dispose}`;
+  `narrativeLook(progress, still)` and `NarrativePanels({progress, still,
+  onAction})`; `createVideoDriver({video, onOutcome})` over a narrow video
+  element and `BackgroundVideo({still, look, onOutcome})`;
+  `entranceTiming(index, still)`, `escapeAction(menuOpen, key)` and
+  `SiteNavigation({menuOpen, still, onAction})`; `advantagesEntered(entered,
+  share)`, `ENTRANCE_THRESHOLD`, `AdvantagesSection({still})`; `FAQ_ITEMS`,
+  `nextOpenQuestion(open, pressed)` and `FaqAccordion({still})`;
+  `SiteFooter({year, onAction})`. The new names that built units gain are
+  `CaptureController.isBusy()`, the `still` prop of `CaptureApp` and
+  `VoiceControl`, and the `presentacion` flow and its two outcome codes in
+  `flow-telemetry`; a new test using them errors on the stub, a new test of a
+  built unit may pass, and both are expected.
+- **Ranges of the presentation, as the tests hold them.** Panel progress and
+  every fade quantity are checked at their limits and just outside: a progress
+  outside 0..1 and a navbar index outside 0..5 are refused with a
+  `RangeError` (the design says "refused" and names no error), a pressed FAQ
+  question outside 0..5 likewise; the rest points are 0, 0.475 and 1; the fade
+  width is ±0.07 around 0.3 and 0.65 and nothing past 0.72; the gesture
+  constants (12 px, 140 ms, 40 px, 80 ms, 20 px, 150 ms, 1100 ms) are tested at
+  the value and one step on each side. A wheel gesture is one glide however
+  long its inertia; exactly 140 ms after the last wheel event is not "more than
+  140 ms".
+- **No DOM, no effects.** The presentational units are rendered with
+  react-dom/server through the same tree probe as the other screens, so effects
+  never run: what an effect would do is a pure function the test calls
+  (`nextOpenQuestion`, `advantagesEntered`, `narrativeLook`, `entranceTiming`,
+  `escapeAction`), a driver over a fake element (`createVideoDriver`) or a
+  controller (`createLandingPage`), and the scroller runs over a fake port with
+  fake timers and a frame loop the test drives. Markers the tests read: a
+  navbar link is an `<a href="#section">` with an `onClick`; the hamburger
+  carries `data-nav="hamburger"`; the menu is `role="dialog"`; a panel carries
+  `data-panel` and `data-visible`; the mist carries `data-mist`; the
+  advantages section carries `data-entered`; the form and voice cards of the
+  inquiry carry `data-card="form"` and `data-card="voice"`; the orb carries
+  `data-orb-paused` under reduced motion. Tailwind classes are read where the
+  design fixes a breakpoint or a size: `lg:` for 1024 px, `hidden`, `grid-cols`
+  with `72fr` and `28fr`, `rounded-[28px]`, `backdrop-blur`, `hover:scale-`.
+  The year of the footer is read from `now()` in the middle of a year, so the
+  time zone does not matter.
+- **Not unit-testable here.** The video file's size (3.6 MB at most) needs the
+  file; the focus after moving to a section (D25, ADR-0018), real scroll
+  physics, sticky layout, the pixel width of the breakpoints and the video's
+  actual playback need a browser. They are left to the validation scenarios and
+  to the software suite's page reads; no unit test claims them.
+- **Open copy.** The wording of the accessible name of the mic button (D29) and
+  of the recoverable notice stays open (D17); the tests read only the state
+  lines, titles and texts the requirements fix.
+- **Changed tests.** `flow-telemetry.test.ts` held "27 names" for the nine
+  flows; the design now fixes 30 (`presentacion` added), so its two count
+  checks and the list of flows changed their literals and a `presentacion`
+  block was added. No test of the 27 earlier names, requirements or attributes
+  was weakened. The other existing test files only gained tests.
 
 ## Assumptions of the integration tests
 

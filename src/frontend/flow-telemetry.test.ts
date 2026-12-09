@@ -1,7 +1,9 @@
 // @unit[flow-telemetry]
 // Unit tests of flow-telemetry (docs/design/frontend.md, "Telemetry"), written before the code.
-// Requirements: the 27 tbo events and their fields — REQ-0166, REQ-0169, REQ-0172, REQ-0175,
-// REQ-0180, REQ-0183, REQ-0185, REQ-0187, REQ-0188; no personal data in any event — REQ-0167,
+// Requirements: the 30 tbo events (27 until change request #44 added the presentation's three) and their
+// fields — REQ-0166, REQ-0169, REQ-0172, REQ-0175,
+// REQ-0180, REQ-0183, REQ-0185, REQ-0187, REQ-0188, REQ-0260 (presentacion), REQ-0266, REQ-0267; no personal
+// data in any event — REQ-0167,
 // REQ-0170, REQ-0173, REQ-0176, REQ-0179, REQ-0182, REQ-0184, REQ-0186, REQ-0189; a failing sink
 // changes and delays nothing — REQ-0093, REQ-0104, REQ-0114, REQ-0168, REQ-0171, REQ-0174, REQ-0177,
 // REQ-0190; REQ-0133, REQ-0197 (the browser reports to Faro). ADR-0017, D6, D14.
@@ -32,6 +34,7 @@ const FLOWS: [TelemetryFlow, string][] = [
   ['voz_campos', 'REQ-0185'],
   ['voz_cierre', 'REQ-0187'],
   ['recorrido_general', 'REQ-0188'],
+  ['presentacion', 'REQ-0260'],
 ];
 
 type PushEvent = (name: string, attributes?: Record<string, string>) => unknown;
@@ -90,16 +93,16 @@ function eventItem(overrides: Partial<FaroTransportItem> = {}): FaroTransportIte
   };
 }
 
-describe('flow-telemetry — the 27 event names (event names 27..27)', () => {
+describe('flow-telemetry — the 30 event names (event names 30..30)', () => {
   // @unit[flow-telemetry]
-  it('allowlists exactly 27 names, tbo.<flow>.<phase> for the nine flows and three phases', () => {
+  it('allowlists exactly 30 names, tbo.<flow>.<phase> for the ten flows and three phases', () => {
     const expected = FLOWS.flatMap(([flow]) => ['start', 'end', 'error'].map((phase) => `tbo.${flow}.${phase}`));
-    expect([TBO_EVENT_NAMES.length, [...TBO_EVENT_NAMES].sort()]).toEqual([27, expected.sort()]);
+    expect([TBO_EVENT_NAMES.length, [...TBO_EVENT_NAMES].sort()]).toEqual([30, expected.sort()]);
   });
 
   // @unit[flow-telemetry]
-  it('holds no duplicate name, so no 28th or 26th distinct name (just outside)', () => {
-    expect(new Set(TBO_EVENT_NAMES).size).toBe(27);
+  it('holds no duplicate name, so no 31st or 29th distinct name (just outside)', () => {
+    expect(new Set(TBO_EVENT_NAMES).size).toBe(30);
   });
 });
 
@@ -287,6 +290,8 @@ describe('flow-telemetry — no personal data (REQ-0167, REQ-0179, REQ-0182, REQ
     'start_timeout',
     'go_away',
     'channel_error',
+    'video_unavailable',
+    'autoplay_blocked',
   ] as const)('sends the closed outcome code %s as it is', (outcome) => {
     const { telemetry, pushEvent } = harness();
     telemetry.record('voz_inicio', 'start');
@@ -322,7 +327,7 @@ describe('flow-telemetry — beforeSend allowlist (ADR-0017)', () => {
 
   // @unit[flow-telemetry] @security[stored-data]
   it.each(['tbo.contacto.foo', 'click', 'faro.performance.web-vitals', 'tbo.pago.start', ''])(
-    'drops an event named %j, not one of the 27',
+    'drops an event named %j, not one of the 30',
     (name) => {
       const hook = beforeSend();
       const attributes = { requirement: 'REQ-0166', correlation_id: 'id-1' };
@@ -381,6 +386,126 @@ describe('flow-telemetry — a failing sink changes and delays nothing (REQ-0093
     expect(pushed(pushEvent).map((event) => event.correlation_id)).toEqual([
       '00000000-0000-4000-8000-000000000001',
       '00000000-0000-4000-8000-000000000001',
+    ]);
+  });
+});
+
+describe('flow-telemetry — the presentation flow (REQ-0260, REQ-0266, REQ-0267, D13, ADR-0020)', () => {
+  type BeforeSend = (item: FaroTransportItem) => FaroTransportItem | null;
+
+  // @unit[flow-telemetry]
+  it('sends tbo.presentacion.start with requirement REQ-0260 and no outcome, then .end with the same id', () => {
+    const { telemetry, pushEvent } = harness();
+    telemetry.record('presentacion', 'start');
+    telemetry.record('presentacion', 'end');
+    const id = '00000000-0000-4000-8000-000000000001';
+    expect(pushed(pushEvent)).toEqual([
+      { name: 'tbo.presentacion.start', requirement: 'REQ-0260', correlation_id: id },
+      { name: 'tbo.presentacion.end', requirement: 'REQ-0260', correlation_id: id },
+    ]);
+  });
+
+  // @unit[flow-telemetry]
+  it.each(['video_unavailable', 'autoplay_blocked'] as const)(
+    'sends tbo.presentacion.error with the outcome %s in place of the end (ADR-0020 happy)',
+    (outcome) => {
+      const { telemetry, pushEvent } = harness();
+      telemetry.record('presentacion', 'start');
+      telemetry.record('presentacion', 'error', outcome);
+      expect(pushed(pushEvent)[1]).toEqual({
+        name: 'tbo.presentacion.error',
+        requirement: 'REQ-0260',
+        correlation_id: '00000000-0000-4000-8000-000000000001',
+        outcome,
+      });
+    },
+  );
+
+  // @unit[flow-telemetry]
+  it('drops a second outcome of the same page load: one start and one end or error, 2 events at most', () => {
+    const { telemetry, pushEvent } = harness();
+    telemetry.record('presentacion', 'start');
+    telemetry.record('presentacion', 'error', 'autoplay_blocked');
+    telemetry.record('presentacion', 'end');
+    telemetry.record('presentacion', 'error', 'video_unavailable');
+    expect(pushed(pushEvent).map((event) => event.name)).toEqual(['tbo.presentacion.start', 'tbo.presentacion.error']);
+  });
+
+  // @unit[flow-telemetry]
+  it.each(['end', 'error'] as const)('drops a presentacion %s with no open attempt', (phase) => {
+    const { telemetry, pushEvent } = harness();
+    telemetry.record('presentacion', phase, phase === 'error' ? 'video_unavailable' : undefined);
+    telemetry.record('presentacion', 'start');
+    expect(pushed(pushEvent).map((event) => event.name)).toEqual(['tbo.presentacion.start']);
+  });
+
+  // @unit[flow-telemetry]
+  it('keeps the presentation attempt apart from the journey: the ids of the two flows differ (REQ-0188)', () => {
+    const { telemetry, pushEvent } = harness();
+    telemetry.record('presentacion', 'start');
+    telemetry.record('recorrido_general', 'start');
+    telemetry.record('presentacion', 'end');
+    telemetry.record('recorrido_general', 'end');
+    const ids = pushed(pushEvent).map((event) => event.correlation_id);
+    expect([ids[0] === ids[2], ids[1] === ids[3], ids[0] === ids[1]]).toEqual([true, true, false]);
+  });
+
+  // @unit[flow-telemetry] @security[stored-data]
+  it('sends only requirement, correlation_id and outcome, and a value that is not a code stays out (REQ-0266)', () => {
+    const { telemetry, pushEvent } = harness();
+    telemetry.record('presentacion', 'start');
+    telemetry.record('presentacion', 'error', 'canary.visitor@example.com' as never);
+    const attributes = (pushEvent.mock.calls[1]?.[1] ?? {}) as object;
+    const text = JSON.stringify(pushEvent.mock.calls);
+    expect([Object.keys(attributes).sort(), text.includes('canary')]).toEqual([['correlation_id', 'requirement'], false]);
+  });
+
+  // @unit[flow-telemetry] @security[stored-data]
+  it.each(['tbo.presentacion.start', 'tbo.presentacion.end', 'tbo.presentacion.error'])(
+    'lets beforeSend pass %s with its attributes and only the app name as metadata',
+    (name) => {
+      const hook = harness().configs[0]?.beforeSend as BeforeSend;
+      const attributes = { requirement: 'REQ-0260', correlation_id: 'id-1' };
+      const result = hook(eventItem({ payload: { name, attributes } }));
+      expect([result?.payload.name, result?.payload.attributes, result?.meta]).toEqual([
+        name,
+        attributes,
+        { app: { name: 'tbo-capture' } },
+      ]);
+    },
+  );
+
+  // @unit[flow-telemetry] @security[stored-data]
+  it('still drops a presentacion event with a fourth attribute or a phase that does not exist', () => {
+    const hook = harness().configs[0]?.beforeSend as BeforeSend;
+    const wide = eventItem({
+      payload: {
+        name: 'tbo.presentacion.error',
+        attributes: { requirement: 'REQ-0260', correlation_id: 'id-1', outcome: 'video_unavailable', url: '/x' },
+      },
+    });
+    const phase = eventItem({
+      payload: { name: 'tbo.presentacion.click', attributes: { requirement: 'REQ-0260', correlation_id: 'id-1' } },
+    });
+    expect([typeof hook, hook(wide), hook(phase)]).toEqual(['function', null, null]);
+  });
+
+  // @unit[flow-telemetry] @security[outbound-calls]
+  it('never waits for the collector and swallows its failure for the presentation too (REQ-0267)', () => {
+    const throwing = harness({
+      pushEvent: () => {
+        throw new Error('collector down');
+      },
+    });
+    const silent = harness({ pushEvent: () => new Promise(() => undefined) });
+    const results = [
+      throwing.telemetry.record('presentacion', 'start') as unknown,
+      silent.telemetry.record('presentacion', 'start') as unknown,
+    ];
+    expect([results, throwing.pushEvent.mock.calls.length, silent.pushEvent.mock.calls.length]).toEqual([
+      [undefined, undefined],
+      1,
+      1,
     ]);
   });
 });
