@@ -21,6 +21,7 @@ import { createLeadClient } from './frontend/lead-client';
 import { connectLiveChannel, type GenAiClientLike } from './frontend/live-channel';
 import { createPageScroller, type ScrollPort } from './frontend/page-scroller';
 import { createVoiceSession } from './frontend/voice-session';
+import './index.css';
 
 declare global {
   interface ImportMetaEnv {

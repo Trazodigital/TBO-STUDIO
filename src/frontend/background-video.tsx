@@ -5,9 +5,9 @@
 // background-video, ADR-0020). Nothing waits for the outcome: the page shows every text, link and field over
 // the plain background whatever happens to the video (REQ-0209, REQ-0217).
 //
-// Assumptions (coder): the clip is the site's own static file at `/background.mp4`, served from `public/`
-// (D28); the file itself is the customer's and is not part of this code (open: it must be copied there,
-// at most 3.6 MB); the element is not given `autoPlay`, the driver plays it so a refusal can be reported.
+// Assumptions (coder): the clip is the site's own static file at `/tree_canopy_photoreal_wind_10s.mp4`,
+// served from `public/` (D28): the customer's 10 s clip, 3,600,388 bytes; the element is not given
+// `autoPlay`, the driver plays it so a refusal can be reported.
 import { useEffect, useRef, type ReactElement } from 'react';
 import type { VideoLook } from './narrative-panels';
 
@@ -34,7 +34,7 @@ export interface VideoDriver {
 /** REQ-0216: the playback rate of every loop. */
 const PLAYBACK_RATE = 0.34;
 /** D28: the customer's 10 s clip, served by the site itself. */
-const VIDEO_SRC = '/background.mp4';
+const VIDEO_SRC = '/tree_canopy_photoreal_wind_10s.mp4';
 /** REQ-0231: the dark vignette over the video. */
 const VIGNETTE = 'radial-gradient(ellipse at center, rgba(13,23,34,0.45) 0%, rgba(8,14,22,0.92) 100%)';
 
