@@ -146,8 +146,10 @@ The browser application. It runs in the visitor's browser, which the product
 does not control, so it declares `runs_in: untrusted`: anyone can call what it
 calls. Its budget holds the limits only it can see: one
 credential request and one WSS attempt per explicit voice activation (REQ-0083,
-REQ-0088, REQ-0118) and the 10 s wait per submission attempt (REQ-0144). No
-bundle-size or load-time budget: no requirement sets one.
+REQ-0088, REQ-0118), the 10 s wait per submission attempt (REQ-0144), the
+customer's 3.6 MB background video (REQ-0216) and the two presentation events
+of a page load, a start plus an end or an error (REQ-0260). No bundle-size or
+load-time budget: no requirement sets one.
 
 Its modes are the phases of the glossary (capture, review, pending submission),
 with voice as a path inside capture. Entering review while voice is starting
@@ -162,19 +164,42 @@ REQ-0086 is shared with token-issuer, with disjoint obligations: the server
 does not fix the credential window, the browser does not blame a 429 on a
 session count.
 
+**Presentation and inquiry (change request #44).** The presentation of TBO
+(background video, navbar, menu, narrative panels, advantages, FAQ and footer)
+surrounds the inquiry on the same page. It is part of this component, not a new
+one: REQ-0210 forbids new components, services or data. Inside it, the two
+parts stay apart:
+
+- the presentation never writes the inquiry's state, starts or closes voice,
+  or calls token-issuer or lead-submitter (REQ-0244, REQ-0245);
+- it only reads from the inquiry whether the visitor is interacting with it, to
+  suspend automatic centring (REQ-0227);
+- the inquiry waits for nothing of the presentation: a video that does not load
+  or play leaves the plain background and every field available (REQ-0217);
+- the voice panel belongs to the inquiry and shows its modes
+  (REQ-0261 to REQ-0265).
+
+The presentation therefore adds no mode: the open menu, the visible panel, the
+open question and reduced motion are view state that can accompany any mode
+below and never causes a transition between them. Its video, icons and styles
+are served by the site itself and its fonts are the system's (REQ-0211,
+REQ-0233), so it needs no interface of its own.
+
 ```yaml component
 id: frontend
 derived_from: tbo-capture#frontend
 role: component
 runs_in: untrusted
 name: Frontend
-responsibility: Guides the visitor through capture by form or voice, review of the brief and submission, holding the brief in local memory without commercial storage and sending the commercial request to the backend only after the visitor's explicit confirmation.
+responsibility: Presents TBO around the inquiry on a single page and guides the visitor through capture by form or voice, review of the brief and submission, holding the brief in local memory without commercial storage and sending the commercial request to the backend only after the visitor's explicit confirmation.
 budget:
   - {resource: token issuance requests per explicit voice activation, value: 1, unit: request}
   - {resource: Gemini Live WSS connection attempts per explicit voice activation, value: 1, unit: attempt}
   - {resource: client wait per submission attempt, value: 10, unit: s}
+  - {resource: background video file, value: 3.6, unit: MB}
+  - {resource: presentation telemetry events per page load, value: 2, unit: events}
 size: XL
-meets: [REQ-0030, REQ-0031, REQ-0032, REQ-0033, REQ-0034, REQ-0035, REQ-0036, REQ-0037, REQ-0038, REQ-0039, REQ-0040, REQ-0041, REQ-0042, REQ-0043, REQ-0044, REQ-0045, REQ-0046, REQ-0047, REQ-0048, REQ-0049, REQ-0050, REQ-0051, REQ-0052, REQ-0053, REQ-0054, REQ-0055, REQ-0056, REQ-0057, REQ-0058, REQ-0059, REQ-0060, REQ-0061, REQ-0062, REQ-0063, REQ-0064, REQ-0065, REQ-0066, REQ-0067, REQ-0068, REQ-0070, REQ-0072, REQ-0073, REQ-0075, REQ-0077, REQ-0081, REQ-0082, REQ-0083, REQ-0084, REQ-0085, REQ-0086, REQ-0088, REQ-0089, REQ-0090, REQ-0091, REQ-0092, REQ-0093, REQ-0094, REQ-0095, REQ-0096, REQ-0097, REQ-0098, REQ-0099, REQ-0100, REQ-0101, REQ-0102, REQ-0103, REQ-0104, REQ-0105, REQ-0106, REQ-0107, REQ-0108, REQ-0109, REQ-0110, REQ-0111, REQ-0112, REQ-0113, REQ-0114, REQ-0115, REQ-0116, REQ-0117, REQ-0118, REQ-0119, REQ-0120, REQ-0121, REQ-0122, REQ-0123, REQ-0125, REQ-0126, REQ-0128, REQ-0129, REQ-0130, REQ-0131, REQ-0132, REQ-0133, REQ-0134, REQ-0135, REQ-0136, REQ-0137, REQ-0138, REQ-0139, REQ-0140, REQ-0141, REQ-0142, REQ-0143, REQ-0144, REQ-0148, REQ-0149, REQ-0151, REQ-0152, REQ-0153, REQ-0154, REQ-0155, REQ-0156, REQ-0158, REQ-0159, REQ-0160, REQ-0162, REQ-0165, REQ-0166, REQ-0167, REQ-0168, REQ-0169, REQ-0170, REQ-0171, REQ-0172, REQ-0173, REQ-0174, REQ-0175, REQ-0176, REQ-0177, REQ-0179, REQ-0180, REQ-0182, REQ-0183, REQ-0184, REQ-0185, REQ-0186, REQ-0187, REQ-0188, REQ-0189, REQ-0190, REQ-0191, REQ-0192, REQ-0194, REQ-0197, REQ-0202, REQ-0203, REQ-0205, REQ-0206, REQ-0207]
+meets: [REQ-0030, REQ-0031, REQ-0032, REQ-0033, REQ-0034, REQ-0035, REQ-0036, REQ-0037, REQ-0038, REQ-0039, REQ-0040, REQ-0041, REQ-0042, REQ-0043, REQ-0044, REQ-0045, REQ-0046, REQ-0047, REQ-0048, REQ-0049, REQ-0050, REQ-0051, REQ-0052, REQ-0053, REQ-0054, REQ-0055, REQ-0056, REQ-0057, REQ-0058, REQ-0059, REQ-0060, REQ-0061, REQ-0062, REQ-0063, REQ-0064, REQ-0065, REQ-0066, REQ-0067, REQ-0068, REQ-0070, REQ-0072, REQ-0073, REQ-0075, REQ-0077, REQ-0081, REQ-0082, REQ-0083, REQ-0084, REQ-0085, REQ-0086, REQ-0088, REQ-0089, REQ-0090, REQ-0091, REQ-0092, REQ-0093, REQ-0094, REQ-0095, REQ-0096, REQ-0097, REQ-0098, REQ-0099, REQ-0100, REQ-0101, REQ-0102, REQ-0103, REQ-0104, REQ-0105, REQ-0106, REQ-0107, REQ-0108, REQ-0109, REQ-0110, REQ-0111, REQ-0112, REQ-0113, REQ-0114, REQ-0115, REQ-0116, REQ-0117, REQ-0118, REQ-0119, REQ-0120, REQ-0121, REQ-0122, REQ-0123, REQ-0125, REQ-0126, REQ-0128, REQ-0129, REQ-0130, REQ-0131, REQ-0132, REQ-0133, REQ-0134, REQ-0135, REQ-0136, REQ-0137, REQ-0138, REQ-0139, REQ-0140, REQ-0141, REQ-0142, REQ-0143, REQ-0144, REQ-0148, REQ-0149, REQ-0151, REQ-0152, REQ-0153, REQ-0154, REQ-0155, REQ-0156, REQ-0158, REQ-0159, REQ-0160, REQ-0162, REQ-0165, REQ-0166, REQ-0167, REQ-0168, REQ-0169, REQ-0170, REQ-0171, REQ-0172, REQ-0173, REQ-0174, REQ-0175, REQ-0176, REQ-0177, REQ-0179, REQ-0180, REQ-0182, REQ-0183, REQ-0184, REQ-0185, REQ-0186, REQ-0187, REQ-0188, REQ-0189, REQ-0190, REQ-0191, REQ-0192, REQ-0194, REQ-0197, REQ-0202, REQ-0203, REQ-0205, REQ-0206, REQ-0207, REQ-0212, REQ-0213, REQ-0214, REQ-0215, REQ-0216, REQ-0217, REQ-0218, REQ-0219, REQ-0220, REQ-0221, REQ-0222, REQ-0223, REQ-0224, REQ-0225, REQ-0226, REQ-0227, REQ-0228, REQ-0229, REQ-0230, REQ-0231, REQ-0232, REQ-0233, REQ-0234, REQ-0235, REQ-0236, REQ-0237, REQ-0238, REQ-0239, REQ-0240, REQ-0241, REQ-0242, REQ-0243, REQ-0244, REQ-0245, REQ-0246, REQ-0247, REQ-0248, REQ-0249, REQ-0250, REQ-0251, REQ-0252, REQ-0253, REQ-0254, REQ-0255, REQ-0256, REQ-0257, REQ-0258, REQ-0259, REQ-0260, REQ-0261, REQ-0262, REQ-0263, REQ-0264, REQ-0265, REQ-0266, REQ-0267]
 decisions: [ADR-0001, ADR-0002]
 modes:
   - {mode: capture, to: [voice-starting, review]}
@@ -183,7 +208,7 @@ modes:
   - {mode: review, to: [capture, submitting]}
   - {mode: submitting, to: [accepted, review]}
   - {mode: accepted, to: []}
-concurrency: One browser event loop interleaves visitor input, voice tool calls, the submission request and telemetry, coordinated by the voice start lock, the pending-submission lock, explicit confirmation of voice proposals that conflict with manual edits, discarding voice events that arrive after the channel closed, and discarding late responses of superseded submission attempts.
+concurrency: One browser event loop interleaves visitor input, scroll gestures, video and reduced-motion events, voice tool calls, the submission request and telemetry, coordinated by the voice start lock, the pending-submission lock, explicit confirmation of voice proposals that conflict with manual edits, discarding voice events that arrive after the channel closed, discarding late responses of superseded submission attempts, moving one narrative panel per gesture, and suspending automatic centring while the visitor interacts with the inquiry.
 composition_root: src.main
 ```
 
@@ -244,7 +269,16 @@ lead-submitter) plus a bounded push to Loki, measured with `getDeadline()`.
 other flow-level event rules) needs an allowlist of events enforced in a
 `beforeSend` hook that drops anything else; no automatic instrumentation sends
 unfiltered. Restricting the collector's allowed origins in Grafana Cloud is
-still to verify in detailed design.
+still to verify in detailed design. The allowlist gains
+`tbo.presentacion.start`, `tbo.presentacion.end` and `tbo.presentacion.error`,
+which carry only the event name, the requirement, the correlation_id of the
+page load and, on error, a failure code (REQ-0260, REQ-0266).
+
+**GitHub profiles (no interface).** The footer's two links open a public
+profile in another tab of the visitor's browser (REQ-0256, REQ-0258). The
+product neither calls github.com nor sends it data, so it is no node of the
+diagram and no interface here; what the opened page could do to the site is
+analysed under the threats of `capture`.
 
 **lead-webhook stays external.** The Apps Script receiver lives outside this
 repository. The product is not receiver-agnostic: lead-submitter neutralizes
@@ -268,8 +302,8 @@ derived_from: tbo-capture#capture
 from: visitor
 to: frontend
 external: true
-protocol: Browser UI with keyboard, pointer and microphone via getUserMedia
-data: contact and project fields, voice audio and explicit confirmations
+protocol: Browser UI with keyboard, pointer, wheel, touch and microphone via getUserMedia
+data: contact and project fields, voice audio and explicit confirmations; navigation gestures, the section in the address and the reduced-motion preference, none of which enters the brief
 security_templates: [input-validation]
 implementations:
   real: React 18 application in the visitor's browser
@@ -434,9 +468,10 @@ usage window resets.
 | | Status | Mitigation | Test |
 |---|---|---|---|
 | S | N/A | The visitor is anonymous by design (no account); there is nobody to impersonate | — |
-| T | Applicable | Each field is validated; React renders values as text, never through `dangerouslySetInnerHTML` | frontend `input-validation` |
+| T | Applicable | Each field is validated; React renders values as text, never through `dangerouslySetInnerHTML`. A crafted address: its fragment only ever selects one of the four fixed sections, and any other is ignored | frontend `input-validation` |
+| T | Applicable | A page opened from a footer link replacing the site's tab through `window.opener`: both links carry `rel="noopener noreferrer"` | functional test of REQ-0258 |
 | R | N/A | No identity; the explicit confirmation is the only commitment | — |
-| I | Applicable | Captured values leaking into telemetry, covered on `browser-events` | see browser-events |
+| I | Applicable | Captured values leaking into telemetry, covered on `browser-events`; they never enter the address or a link | see browser-events |
 | D | N/A | A visitor can only block their own tab; server abuse is analysed on token-request and lead-request | — |
 | E | Applicable | Injected script, prevented by the same text rendering as T | frontend `input-validation` |
 
@@ -517,7 +552,7 @@ configuration review.
 | T | Applicable | HTTPS | TLS |
 | R | N/A | Technical events, no identity | — |
 | I | Applicable | PII in events: an allowlist enforced by a `beforeSend` hook that drops everything else | frontend `stored-data` |
-| D | Applicable | Collector down: fail-open (REQ-0114 and the flow-level rules) | frontend `outbound-calls` |
+| D | Applicable | Collector down: fail-open (REQ-0114, REQ-0267 and the other flow-level rules) | frontend `outbound-calls` |
 | E | N/A | Nothing privileged behind the collector | — |
 
 ### token-logs and lead-logs
@@ -533,6 +568,19 @@ lead-submitter.
 | I | Applicable | PII, credential, key or commercial data in a log line (REQ-0076, REQ-0178, REQ-0181); correlation_id in the body | `stored-data` |
 | D | Applicable | Loki slow or down: waitUntil, a fetch bounded by `getDeadline()`, fail-open | `outbound-calls` |
 | E | N/A | Nothing privileged behind the push API | — |
+
+## Migration
+
+**Change request #44, the landing.** No data to move and no interface to keep
+in two versions: the contracts of `/api/voice-token` and `/api/lead` do not
+change, so a page already open during the rollout keeps working. One deployment
+of the frontend, with the video among its static files, replaces the previous
+one; going back is redeploying the previous one.
+
+The approved stack does not change. `tailwindcss`, `postcss`, `autoprefixer`
+and `@vitejs/plugin-react` are in it but not yet in `package.json`: the build
+of the frontend declares them at their approved versions. `mp4box` stays
+uninstalled, since the browser's own video element plays the background.
 
 ## Open items
 
