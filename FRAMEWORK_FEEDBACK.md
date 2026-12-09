@@ -71,6 +71,47 @@ than deleting one, so a missing answer stays visible.
 
 <!-- Newest first. -->
 
+### FB-24 — count_retries_tool --component counts a failing stack check as a pass, so its retries never escalate
+
+- **Date:** 2026-12-09
+- **Framework version:** v5.7.0 @ 9c4321c
+- **Severity:** medium
+- **Class:** C1
+- **Status:** open
+
+**What the framework claims** — `agent/run_aspice_agent.md` § 7: pipe the
+gates' output to `count_retries_tool.py record`, "at stages 5 and 6 add
+`--component <id>`: each component counts its own attempts", and act on
+`decision`; § 6: "A gate's finding in a component's test file — a stack check
+such as lint on a line the tester wrote — goes the same way" as the
+component's other findings.
+
+**What actually happens** — on commit aee676f, `run_gates_tool.py --stage
+unit_construction` returned `result: fail`: check_stack_commands_gate
+COMMAND_FAILED for `prettier --check .` (8 files under `src/frontend/`) and
+`tsc -b` (`src/frontend/landing-page.test.ts(329,84)`). Piped to
+`count_retries_tool.py record --stage unit_construction --component frontend`
+it printed `"decision": "pass"`. `_own()` keeps only the findings whose
+`file` is in the component's folder, and these findings name
+`docs/architecture/stack.yaml`.
+
+**Reproduction** — a component's test file that fails the stack's format
+check; run the stage 6 gates and pipe them to `count_retries_tool.py record
+--component <id>`.
+
+**Verification** — run, on branch `design/landing-detailed-design`; the
+filter read in `agent/count_retries_tool.py`.
+
+**Blast radius** — every product at stages 5 and 6: a component whose own
+files keep failing a stack check is never retried by count nor escalated.
+
+**Impact on this product** — none recorded: the orchestrator followed the
+gate's `fail`, not the decision, and sent the findings back to the tester.
+
+**Workaround applied** — none in a file; the decision is read together with
+the gate's result. Remove when: a framework release counts a stack check's
+finding against the component whose files it names.
+
 ### FB-23 — verify_decision_records_gate passes a person's record whose why_you names a requirement ID, but the decision card refuses it
 
 - **Date:** 2026-12-09
