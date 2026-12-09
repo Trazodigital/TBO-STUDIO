@@ -469,7 +469,7 @@ usage window resets.
 |---|---|---|---|
 | S | N/A | The visitor is anonymous by design (no account); there is nobody to impersonate | — |
 | T | Applicable | Each field is validated; React renders values as text, never through `dangerouslySetInnerHTML`. A crafted address: its fragment only ever selects one of the four fixed sections, and any other is ignored | frontend `input-validation` |
-| T | Applicable | A page opened from a footer link replacing the site's tab through `window.opener`: both links carry `rel="noopener noreferrer"` | functional test of REQ-0258 |
+| T | Applicable | A page opened from a footer link replacing the site's tab through `window.opener`: both links carry `rel="noopener noreferrer"` | frontend unit test that both GitHub links of the footer carry `rel="noopener noreferrer"`, failing without it; browsers already imply `noopener` for `target="_blank"`, so the functional test of REQ-0258 does not show it |
 | R | N/A | No identity; the explicit confirmation is the only commitment | — |
 | I | Applicable | Captured values leaking into telemetry, covered on `browser-events`; they never enter the address or a link | see browser-events |
 | D | N/A | A visitor can only block their own tab; server abuse is analysed on token-request and lead-request | — |
