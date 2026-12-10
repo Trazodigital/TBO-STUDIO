@@ -2,15 +2,55 @@
   "schema_version": 1,
   "diagram_type": "sequence",
   "meta": {
-    "title": "frontend — one journey, form and voice",
-    "quality_profile": "showcase",
+    "title": "frontend — one page load, the landing and one journey",
+    "quality_profile": "standard",
     "column_fit": "spread",
     "viewBox": [
-      1700,
-      2230
+      2600,
+      3050
     ]
   },
   "participants": [
+    {
+      "id": "site-navigation",
+      "type": "frontend",
+      "label": "nav"
+    },
+    {
+      "id": "narrative-panels",
+      "type": "frontend",
+      "label": "panels"
+    },
+    {
+      "id": "background-video",
+      "type": "frontend",
+      "label": "video"
+    },
+    {
+      "id": "advantages-section",
+      "type": "frontend",
+      "label": "advantages"
+    },
+    {
+      "id": "faq-accordion",
+      "type": "frontend",
+      "label": "faq"
+    },
+    {
+      "id": "site-footer",
+      "type": "frontend",
+      "label": "footer"
+    },
+    {
+      "id": "page-scroller",
+      "type": "backend",
+      "label": "scroller"
+    },
+    {
+      "id": "landing-page",
+      "type": "frontend",
+      "label": "page"
+    },
     {
       "id": "glass-select",
       "type": "frontend",
@@ -89,10 +129,170 @@
   ],
   "messages": [
     {
+      "id": "p1",
+      "from": "landing-page",
+      "to": "flow-telemetry",
+      "y": 170,
+      "label": "record presentacion start, not awaited",
+      "variant": "dashed"
+    },
+    {
+      "id": "p2",
+      "from": "landing-page",
+      "to": "background-video",
+      "y": 210,
+      "label": "render: muted, loop, 0.34, paused if still",
+      "variant": "default"
+    },
+    {
+      "id": "p3",
+      "from": "landing-page",
+      "to": "site-navigation",
+      "y": 250,
+      "label": "render navbar, staggered entrance",
+      "variant": "default"
+    },
+    {
+      "id": "p4",
+      "from": "landing-page",
+      "to": "narrative-panels",
+      "y": 290,
+      "label": "render panel 1 at progress 0",
+      "variant": "default"
+    },
+    {
+      "id": "p5",
+      "from": "landing-page",
+      "to": "capture-app",
+      "y": 330,
+      "label": "render the inquiry section, still",
+      "variant": "default"
+    },
+    {
+      "id": "p6",
+      "from": "landing-page",
+      "to": "advantages-section",
+      "y": 370,
+      "label": "render title and three cards",
+      "variant": "default"
+    },
+    {
+      "id": "p7",
+      "from": "landing-page",
+      "to": "faq-accordion",
+      "y": 410,
+      "label": "render six questions, first open",
+      "variant": "default"
+    },
+    {
+      "id": "p8",
+      "from": "landing-page",
+      "to": "site-footer",
+      "y": 450,
+      "label": "render links, GitHub in a new tab",
+      "variant": "default"
+    },
+    {
+      "id": "p9",
+      "from": "landing-page",
+      "to": "page-scroller",
+      "y": 490,
+      "label": "attach: glide, centring, fragment",
+      "variant": "default"
+    },
+    {
+      "id": "p10",
+      "from": "background-video",
+      "to": "landing-page",
+      "y": 530,
+      "label": "playing, or failed with its code",
+      "variant": "return"
+    },
+    {
+      "id": "p11",
+      "from": "landing-page",
+      "to": "flow-telemetry",
+      "y": 570,
+      "label": "record presentacion end or error",
+      "variant": "dashed"
+    },
+    {
+      "id": "p12",
+      "from": "page-scroller",
+      "to": "landing-page",
+      "y": 610,
+      "label": "one gesture: glide 1100 ms, progress",
+      "variant": "return"
+    },
+    {
+      "id": "p13",
+      "from": "landing-page",
+      "to": "narrative-panels",
+      "y": 650,
+      "label": "render the fade at that progress",
+      "variant": "default"
+    },
+    {
+      "id": "p14",
+      "from": "site-navigation",
+      "to": "landing-page",
+      "y": 690,
+      "label": "MENU pressed",
+      "variant": "return"
+    },
+    {
+      "id": "p15",
+      "from": "landing-page",
+      "to": "page-scroller",
+      "y": 730,
+      "label": "lock scroll while the menu is open",
+      "variant": "default"
+    },
+    {
+      "id": "p16",
+      "from": "site-navigation",
+      "to": "landing-page",
+      "y": 770,
+      "label": "FORMULARIO & VOZ chosen",
+      "variant": "return"
+    },
+    {
+      "id": "p17",
+      "from": "landing-page",
+      "to": "page-scroller",
+      "y": 810,
+      "label": "unlock, go to #captura",
+      "variant": "default"
+    },
+    {
+      "id": "p18",
+      "from": "page-scroller",
+      "to": "landing-page",
+      "y": 850,
+      "label": "scroll stopped: may it centre?",
+      "variant": "return"
+    },
+    {
+      "id": "p19",
+      "from": "landing-page",
+      "to": "capture-app",
+      "y": 890,
+      "label": "is the visitor interacting?",
+      "variant": "default"
+    },
+    {
+      "id": "p20",
+      "from": "capture-app",
+      "to": "landing-page",
+      "y": 930,
+      "label": "busy: voice, conflict or pending",
+      "variant": "return"
+    },
+    {
       "id": "m1",
       "from": "capture-app",
       "to": "field-catalog",
-      "y": 170,
+      "y": 970,
       "label": "read the nine field definitions",
       "variant": "default"
     },
@@ -100,7 +300,7 @@
       "id": "m2",
       "from": "field-catalog",
       "to": "capture-app",
-      "y": 210,
+      "y": 1010,
       "label": "fields, catalogs, limits",
       "variant": "return"
     },
@@ -108,7 +308,7 @@
       "id": "m3",
       "from": "capture-app",
       "to": "capture-form",
-      "y": 250,
+      "y": 1050,
       "label": "render DATOS DE CONTACTO",
       "variant": "default"
     },
@@ -116,7 +316,7 @@
       "id": "m4",
       "from": "capture-form",
       "to": "capture-app",
-      "y": 290,
+      "y": 1090,
       "label": "Continuar: name, phone, company",
       "variant": "return"
     },
@@ -124,7 +324,7 @@
       "id": "m5",
       "from": "capture-app",
       "to": "journey-reducer",
-      "y": 330,
+      "y": 1130,
       "label": "dispatch continue-pressed",
       "variant": "default"
     },
@@ -132,7 +332,7 @@
       "id": "m6",
       "from": "journey-reducer",
       "to": "field-validator",
-      "y": 370,
+      "y": 1170,
       "label": "validate name",
       "variant": "default"
     },
@@ -140,7 +340,7 @@
       "id": "m7",
       "from": "field-validator",
       "to": "field-catalog",
-      "y": 410,
+      "y": 1210,
       "label": "rules of name",
       "variant": "default"
     },
@@ -148,7 +348,7 @@
       "id": "m8",
       "from": "field-catalog",
       "to": "field-validator",
-      "y": 450,
+      "y": 1250,
       "label": "required text, 120",
       "variant": "return"
     },
@@ -156,7 +356,7 @@
       "id": "m9",
       "from": "field-validator",
       "to": "journey-reducer",
-      "y": 490,
+      "y": 1290,
       "label": "valid, trimmed",
       "variant": "return"
     },
@@ -164,7 +364,7 @@
       "id": "m10",
       "from": "journey-reducer",
       "to": "capture-app",
-      "y": 530,
+      "y": 1330,
       "label": "next state: step email",
       "variant": "return"
     },
@@ -172,7 +372,7 @@
       "id": "m11",
       "from": "capture-app",
       "to": "flow-telemetry",
-      "y": 570,
+      "y": 1370,
       "label": "record contacto end, not awaited",
       "variant": "dashed"
     },
@@ -180,7 +380,7 @@
       "id": "m12",
       "from": "capture-form",
       "to": "glass-select",
-      "y": 610,
+      "y": 1410,
       "label": "pick option of the active question",
       "variant": "default"
     },
@@ -188,7 +388,7 @@
       "id": "m13",
       "from": "glass-select",
       "to": "capture-form",
-      "y": 650,
+      "y": 1450,
       "label": "chosen code",
       "variant": "return"
     },
@@ -196,7 +396,7 @@
       "id": "m14",
       "from": "capture-app",
       "to": "voice-session",
-      "y": 690,
+      "y": 1490,
       "label": "start(g) after mic pressed",
       "variant": "default"
     },
@@ -204,7 +404,7 @@
       "id": "m15",
       "from": "voice-session",
       "to": "audio-io",
-      "y": 730,
+      "y": 1530,
       "label": "open microphone with permission",
       "variant": "default"
     },
@@ -212,7 +412,7 @@
       "id": "m16",
       "from": "audio-io",
       "to": "voice-session",
-      "y": 770,
+      "y": 1570,
       "label": "open, 16 kHz chunks",
       "variant": "return"
     },
@@ -220,7 +420,7 @@
       "id": "m17",
       "from": "voice-session",
       "to": "live-channel",
-      "y": 810,
+      "y": 1610,
       "label": "connect once with the credential",
       "variant": "default"
     },
@@ -228,7 +428,7 @@
       "id": "m18",
       "from": "live-channel",
       "to": "voice-session",
-      "y": 850,
+      "y": 1650,
       "label": "setup-complete",
       "variant": "return"
     },
@@ -236,7 +436,7 @@
       "id": "m19",
       "from": "voice-session",
       "to": "live-channel",
-      "y": 890,
+      "y": 1690,
       "label": "send captured context",
       "variant": "default"
     },
@@ -244,7 +444,7 @@
       "id": "m20",
       "from": "voice-session",
       "to": "capture-app",
-      "y": 930,
+      "y": 1730,
       "label": "voice-ready(g)",
       "variant": "return"
     },
@@ -252,7 +452,7 @@
       "id": "m21",
       "from": "capture-app",
       "to": "voice-control",
-      "y": 970,
+      "y": 1770,
       "label": "render ESCUCHANDO VOZ ACTIVA",
       "variant": "default"
     },
@@ -260,7 +460,7 @@
       "id": "m22",
       "from": "live-channel",
       "to": "voice-session",
-      "y": 1010,
+      "y": 1810,
       "label": "tool-call llenar_campo(id, campo, valor)",
       "variant": "return"
     },
@@ -268,7 +468,7 @@
       "id": "m23",
       "from": "voice-session",
       "to": "voice-proposal-resolver",
-      "y": 1050,
+      "y": 1850,
       "label": "resolve the call",
       "variant": "default"
     },
@@ -276,7 +476,7 @@
       "id": "m24",
       "from": "voice-proposal-resolver",
       "to": "field-validator",
-      "y": 1090,
+      "y": 1890,
       "label": "validate valor",
       "variant": "default"
     },
@@ -284,7 +484,7 @@
       "id": "m25",
       "from": "field-validator",
       "to": "voice-proposal-resolver",
-      "y": 1130,
+      "y": 1930,
       "label": "valid, normalized",
       "variant": "return"
     },
@@ -292,7 +492,7 @@
       "id": "m26",
       "from": "voice-proposal-resolver",
       "to": "voice-session",
-      "y": 1170,
+      "y": 1970,
       "label": "apply, confirm or error",
       "variant": "return"
     },
@@ -300,7 +500,7 @@
       "id": "m27",
       "from": "voice-session",
       "to": "capture-app",
-      "y": 1210,
+      "y": 2010,
       "label": "voice-value-applied(g)",
       "variant": "return"
     },
@@ -308,7 +508,7 @@
       "id": "m28",
       "from": "capture-app",
       "to": "journey-reducer",
-      "y": 1250,
+      "y": 2050,
       "label": "dispatch voice-value-applied",
       "variant": "default"
     },
@@ -316,7 +516,7 @@
       "id": "m29",
       "from": "journey-reducer",
       "to": "capture-app",
-      "y": 1290,
+      "y": 2090,
       "label": "next state, rendered",
       "variant": "return"
     },
@@ -324,7 +524,7 @@
       "id": "m30",
       "from": "voice-session",
       "to": "live-channel",
-      "y": 1330,
+      "y": 2130,
       "label": "toolResponse(id, ok)",
       "variant": "default"
     },
@@ -332,7 +532,7 @@
       "id": "m31",
       "from": "live-channel",
       "to": "voice-session",
-      "y": 1370,
+      "y": 2170,
       "label": "assistant audio",
       "variant": "return"
     },
@@ -340,7 +540,7 @@
       "id": "m32",
       "from": "voice-session",
       "to": "audio-io",
-      "y": 1410,
+      "y": 2210,
       "label": "play 24 kHz audio",
       "variant": "default"
     },
@@ -348,7 +548,7 @@
       "id": "m33",
       "from": "capture-form",
       "to": "capture-app",
-      "y": 1450,
+      "y": 2250,
       "label": "Continuar on message",
       "variant": "return"
     },
@@ -356,7 +556,7 @@
       "id": "m34",
       "from": "capture-app",
       "to": "voice-session",
-      "y": 1490,
+      "y": 2290,
       "label": "close(review)",
       "variant": "default"
     },
@@ -364,7 +564,7 @@
       "id": "m35",
       "from": "voice-session",
       "to": "audio-io",
-      "y": 1530,
+      "y": 2330,
       "label": "stop tracks and playback",
       "variant": "default"
     },
@@ -372,7 +572,7 @@
       "id": "m36",
       "from": "voice-session",
       "to": "live-channel",
-      "y": 1570,
+      "y": 2370,
       "label": "close the socket",
       "variant": "default"
     },
@@ -380,7 +580,7 @@
       "id": "m37",
       "from": "voice-session",
       "to": "capture-app",
-      "y": 1610,
+      "y": 2410,
       "label": "voice-closed(g, review)",
       "variant": "return"
     },
@@ -388,7 +588,7 @@
       "id": "m38",
       "from": "capture-app",
       "to": "journey-reducer",
-      "y": 1650,
+      "y": 2450,
       "label": "dispatch review-requested",
       "variant": "default"
     },
@@ -396,7 +596,7 @@
       "id": "m39",
       "from": "journey-reducer",
       "to": "capture-app",
-      "y": 1690,
+      "y": 2490,
       "label": "mode review",
       "variant": "return"
     },
@@ -404,7 +604,7 @@
       "id": "m40",
       "from": "capture-app",
       "to": "brief-review",
-      "y": 1730,
+      "y": 2530,
       "label": "render TU BRIEF",
       "variant": "default"
     },
@@ -412,7 +612,7 @@
       "id": "m41",
       "from": "brief-review",
       "to": "capture-app",
-      "y": 1770,
+      "y": 2570,
       "label": "correction requested",
       "variant": "return"
     },
@@ -420,7 +620,7 @@
       "id": "m42",
       "from": "capture-app",
       "to": "correction-form",
-      "y": 1810,
+      "y": 2610,
       "label": "render the nine fields, voice closed",
       "variant": "default"
     },
@@ -428,7 +628,7 @@
       "id": "m43",
       "from": "correction-form",
       "to": "glass-select",
-      "y": 1850,
+      "y": 2650,
       "label": "pick option",
       "variant": "default"
     },
@@ -436,7 +636,7 @@
       "id": "m44",
       "from": "glass-select",
       "to": "correction-form",
-      "y": 1890,
+      "y": 2690,
       "label": "chosen code",
       "variant": "return"
     },
@@ -444,7 +644,7 @@
       "id": "m45",
       "from": "correction-form",
       "to": "capture-app",
-      "y": 1930,
+      "y": 2730,
       "label": "review requested",
       "variant": "return"
     },
@@ -452,7 +652,7 @@
       "id": "m46",
       "from": "capture-app",
       "to": "brief-review",
-      "y": 1970,
+      "y": 2770,
       "label": "render TU BRIEF again",
       "variant": "default"
     },
@@ -460,7 +660,7 @@
       "id": "m47",
       "from": "brief-review",
       "to": "capture-app",
-      "y": 2010,
+      "y": 2810,
       "label": "ENVIAR SOLICITUD",
       "variant": "return"
     },
@@ -468,7 +668,7 @@
       "id": "m48",
       "from": "capture-app",
       "to": "lead-client",
-      "y": 2050,
+      "y": 2850,
       "label": "send brief, attempt n",
       "variant": "default"
     },
@@ -476,7 +676,7 @@
       "id": "m49",
       "from": "lead-client",
       "to": "capture-app",
-      "y": 2090,
+      "y": 2890,
       "label": "accepted (202) within 10 s",
       "variant": "return"
     },
@@ -484,7 +684,7 @@
       "id": "m50",
       "from": "capture-app",
       "to": "flow-telemetry",
-      "y": 2130,
+      "y": 2930,
       "label": "record envio end, not awaited",
       "variant": "dashed"
     }

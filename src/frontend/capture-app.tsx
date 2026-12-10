@@ -1,4 +1,5 @@
 // @unit[capture-app] @sdoc[REQ-0207] @sdoc[REQ-0130] @sdoc[REQ-0081] @sdoc[REQ-0188] @sdoc[REQ-0121] @sdoc[REQ-0125] @sdoc[REQ-0172]
+// @sdoc[REQ-0227] @sdoc[REQ-0230] @sdoc[REQ-0232] @sdoc[REQ-0246] @sdoc[REQ-0247]
 // Composes the journey — holds the store, renders the screen of the current mode, turns visitor
 // actions and voice events into journey events and starts voice sessions and submission attempts
 // (docs/design/frontend.md, capture-app). Every event goes through dispatch, so it is the one place
@@ -37,6 +38,11 @@ export interface CaptureController {
   subscribe(listener: () => void): () => void;
   dispatch(event: JourneyEvent): void;
   act(action: VisitorAction): Promise<void>;
+  /**
+   * The inquiry's part of "interacting with the inquiry" (REQ-0227): true while voice starts or runs (a pending
+   * confirmation exists only there) and while a send is pending. The only thing the page reads from the inquiry.
+   */
+  isBusy(): boolean;
 }
 
 type RecordFn = (flow: TelemetryFlow, phase: TelemetryPhase, outcome?: OutcomeCode, attemptKey?: string) => void;
@@ -230,7 +236,8 @@ export function createCaptureController(deps: CaptureAppDeps): CaptureController
     if (state.mode !== 'voice-starting') return;
     // REQ-0083, REQ-0117: one session per activation, started after the start lock is set.
     session = deps.createVoiceSession({ getState: () => state, dispatch });
-    session.start(state.voiceGeneration).catch(() => undefined);
+    // A session that cannot start leaves the lock to its own failure event; the press itself never throws.
+    Promise.resolve(session?.start(state.voiceGeneration)).catch(() => undefined);
   }
 
   record('recorrido_general', 'start'); // page load (D13)
@@ -238,6 +245,8 @@ export function createCaptureController(deps: CaptureAppDeps): CaptureController
 
   return {
     getState: () => state,
+
+    isBusy: () => isVoiceOpen(state) || state.mode === 'submitting',
 
     subscribe(listener) {
       listeners.add(listener);
@@ -279,18 +288,46 @@ export function createCaptureController(deps: CaptureAppDeps): CaptureController
 
 export interface CaptureAppProps {
   readonly controller: CaptureController;
+  /** The page's reduced motion (REQ-0228): a view prop, never put in the store (REQ-0230). */
+  readonly still?: boolean;
 }
 
-export function CaptureApp({ controller }: CaptureAppProps): ReactElement | null {
+/** REQ-0232: translucent, blurred glass of radius 28 px, the same in every mode and under reduced motion. */
+const GLASS = 'rounded-[28px] border border-white/10 bg-white/5 backdrop-blur-md';
+
+/**
+ * The inquiry section's content (change request #44): the heading, then the form card and the voice panel card.
+ * landing-page owns the `<section id="captura">` around it. The contact step is in the store from the load, so
+ * its fields are there at once, with no entrance animation (REQ-0030, REQ-0191, D30).
+ */
+export function CaptureApp({ controller, still = false }: CaptureAppProps): ReactElement | null {
   const state = useSyncExternalStore(controller.subscribe, controller.getState, controller.getState);
   const onAction = (action: VisitorAction) => void controller.act(action);
   const inCapture = isCapture(state);
   return (
-    <main className="mx-auto flex max-w-xl flex-col gap-6 px-4 py-8 text-white">
-      <VoiceControl state={state} onAction={onAction} />
-      {inCapture && state.step === 'correction' && <CorrectionForm state={state} fields={fields} onAction={onAction} />}
-      {inCapture && state.step !== 'correction' && <CaptureForm state={state} fields={fields} onAction={onAction} />}
-      {!inCapture && <BriefReview state={state} fields={fields} onAction={onAction} />}
-    </main>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
+      <header className="space-y-3 text-center">
+        <h2 className="text-3xl font-semibold">Captura inteligente</h2>
+        <p className="mx-auto max-w-2xl opacity-80">
+          Escribe tus datos en nuestra interfaz o deja que el asistente de voz complete los campos conversando contigo.
+        </p>
+      </header>
+      {/* REQ-0246: side by side from 1024 px, the form at 72 % and the voice panel at 28 %; stacked below it. */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[72fr_28fr]">
+        <div data-card="form" className={`${GLASS} p-8`}>
+          {inCapture && <h3 className="mb-6 text-xl font-semibold">Inicia una consulta</h3>}
+          {inCapture && state.step === 'correction' && (
+            <CorrectionForm state={state} fields={fields} onAction={onAction} />
+          )}
+          {inCapture && state.step !== 'correction' && (
+            <CaptureForm state={state} fields={fields} onAction={onAction} />
+          )}
+          {!inCapture && <BriefReview state={state} fields={fields} onAction={onAction} />}
+        </div>
+        <div data-card="voice" className={`${GLASS} p-8`}>
+          <VoiceControl state={state} still={still} onAction={onAction} />
+        </div>
+      </div>
+    </div>
   );
 }

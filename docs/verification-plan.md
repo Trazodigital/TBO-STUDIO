@@ -63,6 +63,7 @@ integration:
     - stub token issuer and stub lead submitter - canned answers of /api/voice-token and /api/lead, for the frontend's component test only
     - the Vercel request context (waitUntil, no deadline) in place of the Vercel runtime
     - react-dom/server renderToStaticMarkup for what the visitor sees
+    - scripted browser objects of the presentation, which crosses no interface of its own - a scripted video element behind background-video's driver, whose result waits until the test asks for it, a scripted window behind page-scroller's ScrollPort and a scripted prefers-reduced-motion query; the whole page wired as src/main.tsx wires it, with BackgroundVideo's mount effect run on the scripted video since renderToStaticMarkup runs no effect
   regression: every component and integration test runs again on every change, since every flow file starts the whole product; the shared world is it/support/world.ts
   order:
     - step: token-issuer alone, behind its composition root
@@ -85,7 +86,8 @@ integration:
         - the stub token issuer and the stub lead submitter answer behind the browser's fetch
         - the scripted Gemini Live session, microphone and speakers are in place
         - the in-memory telemetry sink is reached through a valid Faro URL
-      selection: [frontend]
+        - the scripted video, window and reduced-motion query are in place
+      selection: [frontend, presentacion]
     - step: frontend joins token-issuer over token-request
       components: [frontend, token-issuer]
       preconditions:
@@ -115,9 +117,10 @@ software:
     - one test file per software-level requirement (st/software/<requirement file>/REQ-XXXX.test.ts), marked @sdoc, with one test per acceptance criterion - happy, edge and error - and each criterion tested once
     - one end-to-end test file per system-level requirement (st/e2e/REQ-XXXX.test.ts), marked @sdoc, one test per acceptance criterion
     - every test reaches the integrated product from outside - the visitor and the browser at capture, /api/voice-token and /api/lead over HTTP, and Gemini, the lead webhook, Loki and Faro as the doubles the architecture declares (st/support/product.ts, reusing it/support/world.ts unchanged) - with one exception, the option selector, since the stack has no DOM - operateSelector imports the selector's own rule nextSelectView (src/frontend/glass-select) and computes the selector's view itself, so the tests of REQ-0047, REQ-0048, REQ-0051 and the first two of REQ-0056 check that unit rule (also covered by src/frontend/glass-select.test.ts), not the selector the page renders; the options, order and highlight the page's own selector renders (REQ-0052, REQ-0056) are read through livePage, which evaluates the page's component tree (CaptureApp, as src/main.tsx mounts it) with a minimal hooks dispatcher in place of react-dom
+    - the presentation (change request 44) is reached the same way, from outside, through the browser around the page (st/support/product.ts, openSite) - the page is LandingPage as src/main.tsx mounts it, its own component tree evaluated by livePage with its effects run (BackgroundVideo drives the scripted <video>, SiteNavigation listens to the document's keys, AdvantagesSection is watched by the scripted IntersectionObserver), and the visitor acts only as a browser lets them - wheel, swipe, keys, scrollbar, presses on the page's elements, the address' fragment and the reduced-motion preference; with no browser engine in the stack, the layout is a scripted one, a smooth scroll is taken as done at once and what the page shows is read from the elements it renders, their attributes and their Tailwind classes (lg is 1024 px)
     - per security requirement measured by the security suite, a test file (st/security/REQ-XXXX.test.ts) that runs the flow's acceptance cases with decoy data and counts every protected value found in the telemetry items the receivers got, written as measurements.v1 in the threshold's unit, filtraciones
     - per observability requirement, one alert-rule definition per watched_by entry under observability/, marked @sdoc, in the Grafana Loki ruler format
-    - constraint requirements (REQ-0027, REQ-0028, REQ-0029) need no software test
+    - constraint requirements (REQ-0027, REQ-0028, REQ-0029, REQ-0210, REQ-0211, REQ-0231, REQ-0232, REQ-0233) need no software test
   pass_fail_criteria: every software-level, end-to-end and security test passes and every measured value meets its threshold; a failing test blocks the release and is fixed in the code, never in the test
   entry_criteria:
     - every unit, component and integration test passes
@@ -130,7 +133,7 @@ software:
   infrastructure:
     - Vitest 5.1.0 test runner on Node.js 24.22.3, in the Node environment (no DOM test environment in the stack), test files in parallel; Playwright, the stack's browser runner, is not installed, so the e2e suite runs on Vitest too
     - the integration world (it/support/world.ts) - fake Gemini token source, fake lead webhook, in-memory Loki and standard output, in-memory Faro sink running the frontend's beforeSend, scripted Gemini Live session, scripted microphone and speakers, scripted visitor - and react-dom/server renderToStaticMarkup for the page
-    - st/support/product.ts - opens the product, places the visitor at each step, holds or tampers with the browser's network (silent server, silent issuer, invalid email in transit), holds a Live setup, and counts leaks against decoy data
+    - st/support/product.ts - opens the product, places the visitor at each step, holds or tampers with the browser's network (silent server, silent issuer, invalid email in transit), holds a Live setup, and counts leaks against decoy data; for the presentation, opens the whole site (openSite) in a scripted browser window - a 1000 px window over a fixed layout of the panel track, the inquiry, advantages, questions and footer, the document, the <video>, the reduced-motion query and the IntersectionObserver - on a fake clock (Vitest fake timers, advancing with real time) so a glide, a stop and the browser's frames run in test time
     - decoy data - CANARY_BRIEF and CANARY_SETTINGS (decoy Gemini key, webhook secret and Loki token), test data only
   selection: every software-level, end-to-end and security test on every pull request to main and before every release
   regression: all three suites run again in full on every change, since every test file starts the whole product
@@ -165,7 +168,7 @@ validation:
   scenarios:
     - scenario: validation/scenarios/w01-start-an-inquiry.test.ts
       technique: acceptance test
-      pass_fail_criteria: 'the visitor lands straight on the inquiry, with the contact form and the voice option, and the first question offers the six kinds of project TBO takes on'
+      pass_fail_criteria: 'the visitor first meets TBO''s presentation, which tells the kinds of project TBO takes on without completing any data; from it they reach the inquiry by scrolling, by the navigation and by an arrow, finding the contact form and the voice option at hand; and the first question offers the six kinds of project TBO takes on'
       entry_criteria:
         - 'the release deployed to staging and its address in TBO_STAGING_URL'
         - 'Playwright''s Chromium installed on the release machine (./node_modules/.bin/playwright install chromium)'
@@ -258,6 +261,48 @@ validation:
         - 'the release deployed to staging and its address in TBO_STAGING_URL'
         - 'Playwright''s Chromium installed on the release machine (./node_modules/.bin/playwright install chromium)'
       environment: 'staging - the release on a Vercel Preview deployment with its own test lead webhook writing to a test sheet kept apart from the commercial one, the real Gemini key and the real Grafana Loki and Faro; Chromium driven by Playwright from the release machine, with a fake microphone'
+    - scenario: validation/scenarios/w23-scroll-through-the-presentation.test.ts
+      technique: acceptance test
+      pass_fail_criteria: 'the three narrative panels come first, in order; one gesture moves one panel and centres it; only the second and third panels have an arrow, and it leads to the inquiry; a section that fits the window is centred, a taller one is left alone; the footer is reached whole; and the page never moves by itself while the visitor writes in the inquiry'
+      entry_criteria:
+        - 'the release deployed to staging and its address in TBO_STAGING_URL'
+        - 'Playwright''s Chromium installed on the release machine (./node_modules/.bin/playwright install chromium)'
+      environment: 'staging - the release on a Vercel Preview deployment with its own test lead webhook writing to a test sheet kept apart from the commercial one, the real Gemini key and the real Grafana Loki and Faro; Chromium driven by Playwright from the release machine, with a fake microphone'
+    - scenario: validation/scenarios/w24-reach-every-section.test.ts
+      technique: acceptance test
+      pass_fail_criteria: 'every link, menu included, leads to one of the four sections that exist or to one of the two GitHub profiles in another tab; the navbar shows only its sections and MENU and scrolls away; the navbar, the footer and the menu each reach every section; the menu holds the page still and closes with Cerrar, Escape or a section; and moving around or opening GitHub keeps the inquiry and sends nothing'
+      entry_criteria:
+        - 'the release deployed to staging and its address in TBO_STAGING_URL'
+        - 'Playwright''s Chromium installed on the release machine (./node_modules/.bin/playwright install chromium)'
+      environment: 'staging - the release on a Vercel Preview deployment with its own test lead webhook writing to a test sheet kept apart from the commercial one, the real Gemini key and the real Grafana Loki and Faro; Chromium driven by Playwright from the release machine, with a fake microphone'
+    - scenario: validation/scenarios/w25-advantages-and-questions.test.ts
+      technique: acceptance test
+      pass_fail_criteria: 'the advantages are a title and three cards; there are six questions, the first open and never two at once; the sixth names the kinds of project the inquiry offers; no text promises a reply time or quotes a figure; and the footer holds only the brand, a line, the four sections, the copyright and the two GitHub links'
+      entry_criteria:
+        - 'the release deployed to staging and its address in TBO_STAGING_URL'
+        - 'Playwright''s Chromium installed on the release machine (./node_modules/.bin/playwright install chromium)'
+      environment: 'staging - the release on a Vercel Preview deployment with its own test lead webhook writing to a test sheet kept apart from the commercial one, the real Gemini key and the real Grafana Loki and Faro; Chromium driven by Playwright from the release machine, with a fake microphone'
+    - scenario: validation/scenarios/w26-clean-voice-panel.test.ts
+      technique: acceptance test
+      pass_fail_criteria: 'at rest the voice panel holds only the orb, MODO REPOSO ACTIVO and the microphone, with no heading, provider badge or text box; Conectando shows only while voice starts; a failure notice stays until the next press; and in TU BRIEF the panel is at rest without the microphone'
+      entry_criteria:
+        - 'the release deployed to staging and its address in TBO_STAGING_URL'
+        - 'Playwright''s Chromium installed on the release machine (./node_modules/.bin/playwright install chromium)'
+      environment: 'staging - the release on a Vercel Preview deployment with its own test lead webhook writing to a test sheet kept apart from the commercial one, the real Gemini key and the real Grafana Loki and Faro; Chromium driven by Playwright from the release machine, with a fake microphone'
+    - scenario: validation/scenarios/w27-reduced-motion.test.ts
+      technique: acceptance test
+      pass_fail_criteria: 'with reduced motion asked for before loading or with the page open, the video is paused and no animation runs on arrival, between panels, in the menu or when a link is followed, the page jumps at once, the voice panel still shows its state and nothing typed is lost'
+      entry_criteria:
+        - 'the release deployed to staging and its address in TBO_STAGING_URL'
+        - 'Playwright''s Chromium installed on the release machine (./node_modules/.bin/playwright install chromium)'
+      environment: 'staging - the release on a Vercel Preview deployment with its own test lead webhook writing to a test sheet kept apart from the commercial one, the real Gemini key and the real Grafana Loki and Faro; Chromium driven by Playwright from the release machine, with a fake microphone'
+    - scenario: validation/scenarios/w28-own-look-and-resources.test.ts
+      technique: acceptance test
+      pass_fail_criteria: 'no font is downloaded and every picture, video and style comes from the product itself, with system fonts; without the video the whole page is there and the inquiry works; and from 1024 px the voice panel is to the right of the form, below it after the form'
+      entry_criteria:
+        - 'the release deployed to staging and its address in TBO_STAGING_URL'
+        - 'Playwright''s Chromium installed on the release machine (./node_modules/.bin/playwright install chromium)'
+      environment: 'staging - the release on a Vercel Preview deployment with its own test lead webhook writing to a test sheet kept apart from the commercial one, the real Gemini key and the real Grafana Loki and Faro; Chromium driven by Playwright from the release machine, with a fake microphone'
     - scenario: validation/scenarios/w06-switch-voice-and-typing-demo.md
       technique: guided demo
       pass_fail_criteria: 'the summary holds exactly what was said and what was written, in one inquiry'
@@ -335,6 +380,41 @@ validation:
         - 'the release deployed to staging'
         - 'every automated scenario passed'
       environment: 'staging - the same Preview deployment, test webhook and test sheet, real Gemini key and real Grafana; a desktop browser with a real microphone, run by the architect'
+    - scenario: validation/scenarios/w23-presentation-feel-demo.md
+      technique: guided demo
+      pass_fail_criteria: 'on a desktop and a phone, the architect goes through the panels with the fog fade, sections settle in the centre and taller ones scroll freely, and the page never takes control away while the inquiry is being completed'
+      entry_criteria:
+        - 'the release deployed to staging'
+        - 'every automated scenario passed'
+      environment: 'staging - the same Preview deployment, real Gemini key and real Grafana; a desktop browser with a real microphone and a phone, run by the architect'
+    - scenario: validation/scenarios/w25-texts-say-only-what-it-does-demo.md
+      technique: guided demo
+      pass_fail_criteria: 'reading every text on the page, the architect finds no claim the product does not keep, no reply time, no figure and no missing integration, and the texts are the ones approved at checkpoint 2 (assumption: the crew''s reading)'
+      entry_criteria:
+        - 'the release deployed to staging'
+        - 'every automated scenario passed'
+      environment: 'staging - the same Preview deployment; a desktop browser, run by the architect'
+    - scenario: validation/scenarios/w26-voice-panel-states-demo.md
+      technique: guided demo
+      pass_fail_criteria: 'in every voice state, with real voice, the architect tells at a glance what the voice is doing and the panel shows nothing else; in review, sending and acceptance it stays clean without the microphone'
+      entry_criteria:
+        - 'the release deployed to staging'
+        - 'every automated scenario passed'
+      environment: 'staging - the same Preview deployment, test webhook and test sheet, real Gemini key and real Grafana; a desktop browser with a real microphone, run by the architect'
+    - scenario: validation/scenarios/w27-reduced-motion-demo.md
+      technique: guided demo
+      pass_fail_criteria: 'with the system''s reduce-motion preference turned on while the page is open, and again after reloading, nothing moves by itself, the orb is still, the voice panel still shows its state and the whole page can be used'
+      entry_criteria:
+        - 'the release deployed to staging'
+        - 'every automated scenario passed'
+      environment: 'staging - the same Preview deployment, real Gemini key and real Grafana; a desktop browser with a real microphone on a system whose reduce-motion preference can be changed, run by the architect'
+    - scenario: validation/scenarios/w28-silk-veil-look-demo.md
+      technique: guided demo
+      pass_fail_criteria: 'side by side with the Leadwebsite prototype, the architect recognises its Silk Veil Liquid Glass look across the page, the inquiry splits about three quarters and one quarter from 1024 px, the background stays #0D1722 without the video, and the only differences are the ones change request 44 asks for (assumption: the crew''s reading)'
+      entry_criteria:
+        - 'the release deployed to staging'
+        - 'every automated scenario passed'
+      environment: 'staging - the same Preview deployment and the Leadwebsite prototype open side by side in one desktop browser, run by the architect'
 ```
 
 ## Assumptions of the unit tests
@@ -582,6 +662,88 @@ Tests and stubs in `src/frontend/`, one module per unit named after it.
   `build` is imported statically from `vite`, which `package.json` declares at
   7.3.8 as the stack does, and the output is typed with Vite's own Rollup
   types.
+- **Page and presentation (change request #44).** Eight new units, one module
+  each in `src/frontend/`: `landing-page.tsx`, `site-navigation.tsx`,
+  `narrative-panels.tsx`, `background-video.tsx`, `page-scroller.ts`,
+  `advantages-section.tsx`, `faq-accordion.tsx`, `site-footer.tsx`; each has a
+  test file named after it and a stub (the signature and a default return).
+  `SectionId`, `NavAction` and `SECTION_IDS` live in `landing-page.tsx`, which
+  the design names but does not place; the other units import the types from
+  it. The design gives the new units no signatures beyond their inputs and
+  outputs, so the tests settle minimal ones, each repeated in its test file's
+  header and open to the architect:
+  `createLandingPage({capture, telemetry, scroller, matchMedia, now})` →
+  `{getState, subscribe, act, reportVideo}` and `LandingPage({controller})`;
+  `createPageScroller({port})` over a narrow `ScrollPort` (the browser's
+  scroll, wheel, touch, click, hash, focus, clock and frame functions) →
+  `{attach, request, setReducedMotion, getProgress, subscribe, dispose}`;
+  `narrativeLook(progress, still)` and `NarrativePanels({progress, still,
+  onAction})`; `createVideoDriver({video, onOutcome})` over a narrow video
+  element and `BackgroundVideo({still, look, onOutcome})`;
+  `entranceTiming(index, still)`, `escapeAction(menuOpen, key)` and
+  `SiteNavigation({menuOpen, still, onAction})`; `advantagesEntered(entered,
+  share)`, `ENTRANCE_THRESHOLD`, `AdvantagesSection({still})`; `FAQ_ITEMS`,
+  `nextOpenQuestion(open, pressed)` and `FaqAccordion({still})`;
+  `SiteFooter({year, onAction})`. The new names that built units gain are
+  `CaptureController.isBusy()`, the `still` prop of `CaptureApp` and
+  `VoiceControl`, and the `presentacion` flow and its two outcome codes in
+  `flow-telemetry`; a new test using them errors on the stub, a new test of a
+  built unit may pass, and both are expected.
+- **Ranges of the presentation, as the tests hold them.** Panel progress and
+  every fade quantity are checked at their limits and just outside: a progress
+  outside 0..1 and a navbar index outside 0..5 are refused with a
+  `RangeError` (the design says "refused" and names no error), a pressed FAQ
+  question outside 0..5 likewise; the rest points are 0, 0.475 and 1; the fade
+  width is ±0.07 around 0.3 and 0.65 and nothing past 0.72; the gesture
+  constants (12 px, 140 ms, 40 px, 80 ms, 20 px, 150 ms, 1100 ms) are tested at
+  the value and one step on each side. A wheel gesture is one glide however
+  long its inertia; exactly 140 ms after the last wheel event is not "more than
+  140 ms".
+- **No DOM, no effects.** The presentational units are rendered with
+  react-dom/server through the same tree probe as the other screens, so effects
+  never run: what an effect would do is a pure function the test calls
+  (`nextOpenQuestion`, `advantagesEntered`, `narrativeLook`, `entranceTiming`,
+  `escapeAction`), a driver over a fake element (`createVideoDriver`) or a
+  controller (`createLandingPage`), and the scroller runs over a fake port with
+  fake timers and a frame loop the test drives. Markers the tests read: a
+  navbar link is an `<a href="#section">` with an `onClick`; the hamburger
+  carries `data-nav="hamburger"`; the menu is `role="dialog"`; a panel carries
+  `data-panel` and `data-visible`; the mist carries `data-mist`; the
+  advantages section carries `data-entered`; the form and voice cards of the
+  inquiry carry `data-card="form"` and `data-card="voice"`; the orb carries
+  `data-orb-paused` under reduced motion. Tailwind classes are read where the
+  design fixes a breakpoint or a size: `lg:` for 1024 px, `hidden`, `grid-cols`
+  with `72fr` and `28fr`, `rounded-[28px]`, `backdrop-blur`, `hover:scale-`.
+  The year of the footer is read from `now()` in the middle of a year, so the
+  time zone does not matter.
+- **Not unit-testable here.** The video file's size (3.6 MB at most) needs the
+  file; the focus after moving to a section (D25, ADR-0018), real scroll
+  physics, sticky layout, the pixel width of the breakpoints and the video's
+  actual playback need a browser. They are left to the validation scenarios and
+  to the software suite's page reads; no unit test claims them.
+- **Open copy.** The wording of the accessible name of the mic button (D29) and
+  of the recoverable notice stays open (D17); the tests read only the state
+  lines, titles and texts the requirements fix.
+- **Changed tests.** `flow-telemetry.test.ts` held "27 names" for the nine
+  flows; the design now fixes 30 (`presentacion` added), so its two count
+  checks and the list of flows changed their literals and a `presentacion`
+  block was added. No test of the 27 earlier names, requirements or attributes
+  was weakened. The other existing test files only gained tests.
+- **Hidden panels take no press (review finding F1).** With no browser engine,
+  `narrative-panels.test.ts` reads hit-testing from the rendered tree: the
+  element carrying `data-panel` is the positioned full-screen panel and the
+  three are siblings in DOM order. An element takes no pointer event when it
+  or an ancestor is out of hit-testing (`invisible`, `hidden`, visibility
+  hidden, display none, the `hidden` or `inert` attribute); otherwise the
+  nearest of itself and its ancestors that sets pointer events
+  (`pointer-events-none`/`-auto`, style `pointerEvents`) decides. A panel's
+  stacking order is its z-index (style `zIndex`, `z-N`, `-z-N`, `z-[N]`,
+  else 0), a later sibling painting over an earlier one of equal z-index.
+  At 0, 0.475 and 1 no hidden panel painted over the shown one may hold an
+  element taking pointer events, and at 0.475 and 1 the shown panel's arrow
+  must take them. Either fix the review names passes: `pointer-events-none`
+  or `invisible` on every hidden panel, or a z-index putting the shown panel
+  on top.
 
 ## Assumptions of the integration tests
 
@@ -838,6 +1000,23 @@ checked by a person in Grafana.
 - **W-17, W-18, W-19.** The customer gave no observation for these constraints;
   their demos' criteria are the crew's reading, to be accepted by the
   architect.
+- **The landing (W-23 to W-28, change request 44).** Written from the wishes'
+  precisions for the landing and the presentacion, voz-inicio and tbo-capture
+  diagrams, without a validation round: the customer gave no observation of
+  their own, so the split between automated scenarios and guided demos and the
+  criteria of the W-25 and W-28 demos are the crew's reading, to be accepted by
+  the architect. The automated scenarios find the landing by the section
+  addresses (#inicio, #captura, #ventajas, #preguntas), the panels' and the
+  voice panel's words and the two GitHub addresses the wishes give; where they
+  give none - each narrative panel being a section, the menu button's name,
+  the accordion's open state (aria-expanded), the voice panel as the smallest
+  block holding the microphone and its state - the pattern is an assumption,
+  kept in `validation/scenarios/support/visitor.ts`. "No animation" is what the
+  browser reports (no running animation or transition, the video paused); an
+  orb drawn frame by frame by a script is left to the W-27 demo. A reply-time
+  promise or an unmeasured figure is matched by a few patterns; the W-25 demo
+  reads every text. The client's video is assumed to be served by the product
+  itself, from its own address.
 - **Runner.** Playwright 1.65.0, the stack's browser test_runner, configured by
   `playwright.config.ts` at the product root, which writes the JUnit report and
   makes each test's classname its scenario's repository path. Its Chromium is

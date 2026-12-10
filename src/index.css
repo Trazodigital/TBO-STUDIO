@@ -1,0 +1,4 @@
+/* Tailwind 3's layers for the classes of the frontend's units (docs/architecture/stack.yaml). */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

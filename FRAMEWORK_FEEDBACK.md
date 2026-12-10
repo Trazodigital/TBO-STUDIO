@@ -71,6 +71,48 @@ than deleting one, so a missing answer stays visible.
 
 <!-- Newest first. -->
 
+### FB-24 — count_retries_tool --component counts a failing stack check as a pass, so its retries never escalate
+
+- **Date:** 2026-12-09
+- **Framework version:** v5.7.0 @ 9c4321c
+- **Status:** reported
+- **Issue:** https://github.com/alexxo/ASPICE_agent/issues/53
+
+**Impact on this product** — none recorded: the orchestrator followed the
+gate's `fail`, not the decision, and sent the findings back to the tester.
+
+**Workaround applied** — none in a file; the decision is read together with
+the gate's result. Remove when: a framework release counts a stack check's
+finding against the component whose files it names.
+
+### FB-23 — verify_decision_records_gate passes a person's record whose why_you names a requirement ID, but the decision card refuses it
+
+- **Date:** 2026-12-09
+- **Framework version:** v5.7.0 @ 9c4321c
+- **Status:** reported
+- **Issue:** https://github.com/alexxo/ASPICE_agent/issues/52
+
+**Impact on this product** — none lasting: the card failed before it reached
+the person; `why_you` was rewritten in words and the card rendered.
+
+**Workaround applied** — none: the record now follows the card's rule.
+
+### FB-22 — A change that adds units cannot deliver stage 4 in a pull request of its own once stage 5 was done: the finished stage's verify_test_first_gate fails CI
+
+- **Date:** 2026-12-09
+- **Framework version:** v5.7.0 @ 9c4321c
+- **Status:** reported
+- **Issue:** https://github.com/alexxo/ASPICE_agent/issues/51
+
+**Impact on this product** — PR #48 carries stages 4, 5 and 6 for the eight
+new units instead of stage 4 alone: one larger review.
+
+**Workaround applied** — approved by the person on 2026-12-09: the tester's
+test-only commit and the coder's commit for `frontend` are added to PR #48
+(branch `design/landing-detailed-design`). No framework file changed. Remove
+when: a framework release lets stage 4 deliver alone (e.g. stage 5's gates
+reported, not failing, for units added since stage 5 was done).
+
 No findings for v5.7.0 (9c4321c). On this pin on 2026-12-03: `read_config_tool` reports the configuration valid and `resolve_stage_tool` reports no failing finding; the CI workflow again matches its template but for the product's Node and `npm ci` lines. FB-16 (found on v5.5.0 on PR #34's branch, alexxo/ASPICE_agent#28) is fixed in v5.7.0 by the maintainer's answer (D127 A, long review records posted in parts) — only read so far: it is run when the reviewer agent posts its approval of PR #34. v5.5.2 fixes FB-14, verified by running and its workaround removed (see its follow-up); it also says it fixes FB-12, FB-13 and FB-15, not re-verified on this pin. The other changes of v5.5.1 to v5.6.1 (cost labels, sessions ending on a stop signal, the approver bot, the red runs kept between commits) are not yet exercised by this product.
 
 ### FB-21 — The watcher does not recognise "You've hit your 5-hour limit", so a review stopped by it is never tried again

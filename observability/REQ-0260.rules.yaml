@@ -1,0 +1,70 @@
+# @sdoc[REQ-0260]
+# Watches REQ-0260 (docs/requirements/presentacion.md): La instrumentación emite los eventos técnicos del flujo de _presentación de TBO_ una vez por carga de la página.
+# Events: tbo.presentacion.start, tbo.presentacion.end, tbo.presentacion.error.
+# watched_by: "Comprobación de integración: cada evento esperado y sus campos event, requirement y correlation_id; ausencia detectada hace fallar la prueba."
+# In operation that check becomes these alerts: a page load whose start has no end or error (or the
+# reverse) is an absent event; a load with more than one end or error is an event emitted twice; an
+# event without its requirement or correlation_id, or an error without its code, is an incomplete one.
+#
+# Format: a Grafana Loki ruler rule group (Prometheus rule syntax, LogQL) for the Grafana Cloud stack
+# that receives the Faro collector's events and the functions' Loki lines; deployed with the release.
+#
+# Assumptions (the bridge tester's, judged by the reviewer):
+# - Faro events are stored in Loki under {app_name="tbo-capture", kind="event"} as logfmt lines with
+#   event_name and event_data_<attribute> fields (Grafana Cloud Frontend Observability). The
+#   presentation runs only in the browser, so only Faro is watched.
+# - Window 30 m, evaluated 10 m behind (offset) so a page load still in progress is not counted; a
+#   load that straddles the window edge can raise a false alert (ceiling: per-load matching in a
+#   recording rule if the noise matters). A load whose video stalls for good emits only its start
+#   (ADR-0020), as a visitor who leaves before the video's result does: such loads also raise the
+#   missing-event alert, which is why it is a warning.
+# - The failure codes are video_unavailable and autoplay_blocked (D24).
+# - Severity warning and `for: 0m` (no requirement states them).
+groups:
+  - name: tbo-presentacion-events
+    interval: 5m
+    rules:
+      - alert: TboPresentacionBrowserEventMissing
+        expr: |
+          count(
+            sum by (event_data_correlation_id) (
+              count_over_time({app_name="tbo-capture", kind="event"} | logfmt | event_name=~`tbo\.presentacion\.(start|end|error)` [30m] offset 10m)
+            ) == 1
+          ) > 0
+        for: 0m
+        labels:
+          severity: warning
+          requirement: REQ-0260
+        annotations:
+          summary: "presentacion: a page load in the browser (Faro) has a start without its end or error (or the reverse)."
+          description: "Every page load emits tbo.presentacion.start and then one tbo.presentacion.end or tbo.presentacion.error with the same correlation_id (REQ-0260); a load with one of them only is a missing event."
+      - alert: TboPresentacionBrowserEventRepeated
+        expr: |
+          count(
+            sum by (event_data_correlation_id) (
+              count_over_time({app_name="tbo-capture", kind="event"} | logfmt | event_name=~`tbo\.presentacion\.(end|error)` [30m] offset 10m)
+            ) > 1
+          ) > 0
+        for: 0m
+        labels:
+          severity: warning
+          requirement: REQ-0260
+        annotations:
+          summary: "presentacion: a page load in the browser (Faro) emitted more than one end or error."
+          description: "Each page load emits its events once: one tbo.presentacion.end or one tbo.presentacion.error, never both or twice (REQ-0260, ADR-0020)."
+      - alert: TboPresentacionBrowserEventFieldMissing
+        expr: |
+          sum(
+            count_over_time({app_name="tbo-capture", kind="event"} | logfmt | event_name=~`tbo\.presentacion\..+` | event_data_requirement != "REQ-0260" or event_data_correlation_id = "" [30m])
+          ) > 0
+          or
+          sum(
+            count_over_time({app_name="tbo-capture", kind="event"} | logfmt | event_name="tbo.presentacion.error" | event_data_outcome !~ `video_unavailable|autoplay_blocked` [30m])
+          ) > 0
+        for: 0m
+        labels:
+          severity: warning
+          requirement: REQ-0260
+        annotations:
+          summary: "presentacion: an event in the browser (Faro) lacks its requirement or its correlation_id, or an error lacks its code."
+          description: "Every tbo.presentacion.* event carries event, requirement = REQ-0260 and correlation_id, and every tbo.presentacion.error the code of the failure (REQ-0260)."

@@ -1,4 +1,4 @@
-// @unit[flow-telemetry] @sdoc[REQ-0133] @sdoc[REQ-0179] @sdoc[REQ-0114] @sdoc[REQ-0188]
+// @unit[flow-telemetry] @sdoc[REQ-0133] @sdoc[REQ-0179] @sdoc[REQ-0114] @sdoc[REQ-0188] @sdoc[REQ-0260] @sdoc[REQ-0266] @sdoc[REQ-0267]
 // Turns a flow boundary into its allowlisted tbo event — start, end or error with the flow's
 // requirement and the attempt's correlation id — and hands it to Faro without ever failing or
 // waiting (docs/design/frontend.md, "Telemetry"; ADR-0017).
@@ -12,7 +12,8 @@ export type TelemetryFlow =
   | 'voz_inicio'
   | 'voz_campos'
   | 'voz_cierre'
-  | 'recorrido_general';
+  | 'recorrido_general'
+  | 'presentacion';
 
 export type TelemetryPhase = 'start' | 'end' | 'error';
 
@@ -40,7 +41,9 @@ export type OutcomeCode =
   | 'connect_failed'
   | 'start_timeout'
   | 'go_away'
-  | 'channel_error';
+  | 'channel_error'
+  | 'video_unavailable'
+  | 'autoplay_blocked';
 
 export interface TelemetryEvent {
   readonly event: string;
@@ -98,6 +101,7 @@ const REQUIREMENTS: Readonly<Record<TelemetryFlow, string>> = {
   voz_campos: 'REQ-0185',
   voz_cierre: 'REQ-0187',
   recorrido_general: 'REQ-0188',
+  presentacion: 'REQ-0260',
 };
 
 const PHASES: readonly TelemetryPhase[] = ['start', 'end', 'error'];
@@ -128,9 +132,11 @@ const OUTCOME_CODES: ReadonlySet<string> = new Set<OutcomeCode>([
   'start_timeout',
   'go_away',
   'channel_error',
+  'video_unavailable',
+  'autoplay_blocked',
 ]);
 
-/** The 27 tbo.<flow>.<phase> names, the only events beforeSend lets through. */
+/** The 30 tbo.<flow>.<phase> names, the only events beforeSend lets through. */
 export const TBO_EVENT_NAMES: readonly string[] = Object.freeze(
   (Object.keys(REQUIREMENTS) as TelemetryFlow[]).flatMap((flow) => PHASES.map((phase) => `tbo.${flow}.${phase}`)),
 );
@@ -139,7 +145,7 @@ const EVENT_NAMES: ReadonlySet<string> = new Set(TBO_EVENT_NAMES);
 const ATTRIBUTES: ReadonlySet<string> = new Set(['requirement', 'correlation_id', 'outcome']);
 
 /**
- * ADR-0017: only an item of type event, named one of the 27, whose attributes are only the
+ * ADR-0017: only an item of type event, named one of the 30, whose attributes are only the
  * allowlisted ones, passes — with its metadata stripped to the app name. Anything else is null.
  */
 function beforeSend(item: FaroTransportItem): FaroTransportItem | null {

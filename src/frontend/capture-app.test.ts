@@ -685,3 +685,256 @@ describe('capture-app — a failing sink changes and delays nothing (REQ-0093, R
     expect([state.mode, state.values.name, state.voiceError]).toEqual(['capture', 'Ana', failure]);
   });
 });
+
+// Change request #44 (docs/design/frontend.md, "The inquiry section"): REQ-0246, REQ-0247 (the heading, the
+// two cards and their layout), REQ-0232 (glass cards kept in every mode and under reduced motion), REQ-0227
+// (`isBusy()`), REQ-0230 (reduced motion re-renders without losing the data), REQ-0264, REQ-0265 (the voice
+// notice), REQ-0030, REQ-0191, D30 (the fields are there at once, no entrance animation). Ranges: form card
+// share 72..72 %, voice panel card share 28..28 %, side-by-side from 1024 px, card radius 28 px.
+// Assumptions: `CaptureApp` takes `{controller, still}` (`still` is the page's reduced motion and is optional);
+// each card is the element carrying `data-card="form"` or `data-card="voice"`, form first; the row that holds
+// them has a class with `lg:` and `72fr` then `28fr` (a Tailwind grid, `lg:grid-cols-[72fr_28fr]`) and stacks
+// below 1024 px; a card's radius is `rounded-[28px]` or `border-radius: 28px`, its glass is `backdrop-blur` or
+// a `backdrop-filter: blur(...)`; the heading and its sentence belong to the section content CaptureApp renders;
+// the form card's title is "Inicia una consulta" in capture, voice-starting and voice-active. `isBusy` is read
+// from the controller, which the stub declares as a new name of a built unit.
+describe('capture-app — the inquiry section: heading, cards and layout (REQ-0246, REQ-0247, REQ-0232, D30)', () => {
+  const page = (controller: CaptureController, still = false) =>
+    renderToStaticMarkup(createElement(CaptureApp, { controller, still } as never));
+  const ENTITIES: Record<string, string> = { quot: '"', '#x27': "'", amp: '&' };
+  const decode = (_all: string, name: string) => ENTITIES[name] as string;
+  const unescape = (markup: string) => markup.replace(/&(quot|#x27|amp);/g, decode);
+  const cardTag = (markup: string, card: 'form' | 'voice') =>
+    markup.match(new RegExp(`<[a-z]+[^>]*data-card="${card}"[^>]*>`))?.[0] ?? '';
+  const SENTENCE =
+    'Escribe tus datos en nuestra interfaz o deja que el asistente de voz complete los campos conversando contigo.';
+
+  // @unit[capture-app]
+  it('writes the heading Captura inteligente and its sentence from the load (REQ-0247 happy)', () => {
+    const markup = unescape(page(harness().controller));
+    expect([markup.includes('Captura inteligente'), markup.includes(SENTENCE)]).toEqual([true, true]);
+  });
+
+  // @unit[capture-app]
+  it.each([
+    ['review', TO_REVIEW],
+    ['accepted', [...TO_REVIEW, SUBMIT]],
+  ])('keeps the heading and the sentence in %s (REQ-0247 edge)', async (_mode, actions) => {
+    const h = harness();
+    await h.act(...actions);
+    const markup = unescape(page(h.controller));
+    expect([markup.includes('Captura inteligente'), markup.includes(SENTENCE)]).toEqual([true, true]);
+  });
+
+  // @unit[capture-app]
+  it('titles the form card Inicia una consulta in capture, voice-starting and voice-active (REQ-0247)', async () => {
+    const h = harness();
+    const titles = [page(h.controller).includes('Inicia una consulta')];
+    await h.act(MIC);
+    titles.push(page(h.controller).includes('Inicia una consulta'));
+    h.controller.dispatch({ type: 'voice-ready', generation: 1 });
+    titles.push(page(h.controller).includes('Inicia una consulta'));
+    expect(titles).toEqual([true, true, true]);
+  });
+
+  // @unit[capture-app]
+  it('holds the brief in the same card from review on, without the title of capture (REQ-0232, REQ-0247)', async () => {
+    const h = harness();
+    await h.act(...TO_REVIEW);
+    const markup = page(h.controller);
+    const texts = [markup.includes('TU BRIEF'), markup.includes('Inicia una consulta')];
+    expect([...texts, cardTag(markup, 'form') !== '']).toEqual([true, false, true]);
+  });
+
+  // @unit[capture-app]
+  it('has the form card first and the voice panel card second, one of each (REQ-0246 happy)', () => {
+    const markup = page(harness().controller);
+    const count = (card: string) => markup.split(`data-card="${card}"`).length - 1;
+    const order = markup.indexOf('data-card="form"') < markup.indexOf('data-card="voice"');
+    expect([count('form'), count('voice'), order]).toEqual([1, 1, true]);
+  });
+
+  // @unit[capture-app]
+  it('sets the row at 72 % and 28 % from 1024 px of window width, and stacks below it (REQ-0246 happy, edge)', () => {
+    const markup = unescape(page(harness().controller));
+    const row = markup.match(/class="[^"]*\blg:[^"]*72fr[^"]*28fr[^"]*"/)?.[0] ?? '';
+    const gridStack = markup.match(/class="[^"]*\bgrid-cols-1\b[^"]*\blg:[^"]*72fr/);
+    const flexStack = markup.match(/class="[^"]*\bflex-col\b[^"]*\blg:/);
+    const stacked = gridStack ?? flexStack;
+    expect([row !== '', stacked !== null, /\bmd:[^"]*\b72fr/.test(markup)]).toEqual([true, true, false]);
+  });
+
+  // @unit[capture-app]
+  it.each([
+    ['capture', []],
+    ['review', TO_REVIEW],
+    ['submitting', [...TO_REVIEW, SUBMIT]],
+    ['accepted', [...TO_REVIEW, SUBMIT]],
+  ])('draws both cards as glass with radius 28 px in %s (REQ-0232)', async (mode, actions) => {
+    const h = harness({ send: mode === 'submitting' ? () => new Promise(() => undefined) : acceptedSend });
+    await h.act(...actions);
+    const markup = unescape(page(h.controller));
+    const radius = /rounded-\[28px\]|border-radius:\s*28px/;
+    const glass = /backdrop-blur|backdrop-filter:\s*blur/;
+    const tags = (['form', 'voice'] as const).map((card) => cardTag(markup, card));
+    const allGlass = tags.every((tag) => radius.test(tag) && glass.test(tag));
+    expect([h.controller.getState().mode, allGlass]).toEqual([mode, true]);
+  });
+
+  // @unit[capture-app]
+  it('gives the form card one style in capture, review, submitting and accepted (REQ-0232 edge)', async () => {
+    const styles: string[] = [];
+    const cases = [
+      [[], acceptedSend],
+      [TO_REVIEW, acceptedSend],
+      [[...TO_REVIEW, SUBMIT], () => new Promise<never>(() => undefined)],
+      [[...TO_REVIEW, SUBMIT], acceptedSend],
+    ] as const;
+    for (const [actions, send] of cases) {
+      const h = harness({ send: send as Send });
+      await h.act(...actions);
+      styles.push(cardTag(page(h.controller), 'form'));
+    }
+    expect([styles[0] !== '', new Set(styles).size]).toEqual([true, 1]);
+  });
+
+  // @unit[capture-app]
+  it('keeps the glass of the cards under reduced motion (REQ-0232, REQ-0228)', () => {
+    const markup = unescape(page(harness().controller, true));
+    const glass = /backdrop-blur|backdrop-filter:\s*blur/;
+    expect([glass.test(cardTag(markup, 'form')), glass.test(cardTag(markup, 'voice'))]).toEqual([true, true]);
+  });
+
+  // @unit[capture-app]
+  it('has the contact fields at once, with no entrance animation and nothing hidden (REQ-0030, REQ-0191, D30)', () => {
+    const markup = unescape(page(harness().controller));
+    const hidden = /opacity:\s*0\s*[;"]|\binvisible\b|\banimate-|animation:|\bopacity-0\b/.test(markup);
+    const fields = [markup.includes('DATOS DE CONTACTO'), markup.includes('name="name"')];
+    expect([...fields, hidden]).toEqual([true, true, false]);
+  });
+
+  // @unit[capture-app]
+  it('re-renders on a change of the preference with the data and the step kept, and calls nothing (REQ-0230)', async () => {
+    const h = harness();
+    await h.act(typed('name', 'Ana'), CONTINUE);
+    const before = h.controller.getState();
+    const moving = page(h.controller, false);
+    const still = page(h.controller, true);
+    const kept = [moving.includes('Correo Corporativo'), still.includes('Correo Corporativo')];
+    expect([h.controller.getState() === before, ...kept]).toEqual([true, true, true]);
+    expect([h.createVoiceSession.mock.calls.length, h.send.mock.calls.length]).toEqual([0, 0]);
+  });
+});
+
+describe('capture-app — isBusy, the inquiry part of interacting with it (REQ-0227)', () => {
+  // @unit[capture-app]
+  it('is false at rest, in capture and in review, in accepted, and after a rejection', async () => {
+    const rest = harness();
+    const typing = harness();
+    await typing.act(typed('name', 'Ana'));
+    const review = harness();
+    await review.act(...TO_REVIEW);
+    const accepted = harness();
+    await accepted.act(...TO_REVIEW, SUBMIT);
+    const rejected = harness({ send: rejectedSend });
+    await rejected.act(...TO_REVIEW, SUBMIT);
+    const busy = [rest, typing, review, accepted, rejected].map((h) => h.controller.isBusy());
+    expect([busy, [rest, typing, review, accepted, rejected].map((h) => h.controller.getState().mode)]).toEqual([
+      [false, false, false, false, false],
+      ['capture', 'capture', 'review', 'accepted', 'review'],
+    ]);
+  });
+
+  // @unit[capture-app]
+  it('is true while voice starts and while it is active (REQ-0227 happy)', async () => {
+    const h = harness();
+    await h.act(MIC);
+    const starting = h.controller.isBusy();
+    h.controller.dispatch({ type: 'voice-ready', generation: 1 });
+    expect([starting, h.controller.getState().mode, h.controller.isBusy()]).toEqual([true, 'voice-active', true]);
+  });
+
+  // @unit[capture-app]
+  it('is false again after voice is turned off, and after a failed start (REQ-0227 edge)', async () => {
+    const off = harness();
+    await voiceActive(off);
+    await off.act(MIC);
+    const failed = harness();
+    await failed.act(MIC);
+    failed.controller.dispatch({ type: 'voice-closing', generation: 1, cause: 'failure', code: 'mic_denied' });
+    failed.controller.dispatch({ type: 'voice-closed', generation: 1, cause: 'failure', code: 'mic_denied' });
+    expect([off.controller.isBusy(), failed.controller.isBusy()]).toEqual([false, false]);
+  });
+
+  // @unit[capture-app]
+  it('is true while a send is pending, and false when its outcome came (REQ-0227 happy)', async () => {
+    let resolve: (result: LeadSendResult) => void = () => undefined;
+    const h = harness({ send: () => new Promise<LeadSendResult>((done) => void (resolve = done)) });
+    await h.act(...TO_REVIEW, SUBMIT);
+    const pending = [h.controller.getState().mode, h.controller.isBusy()];
+    resolve({ outcome: { kind: 'accepted' }, clientWaitMs: 5 });
+    await settle();
+    expect([pending, h.controller.isBusy()]).toEqual([['submitting', true], false]);
+  });
+
+  // @unit[capture-app]
+  it('is true in voice-starting, voice-active and submitting, whatever step the form is on', async () => {
+    const h = harness();
+    await h.act(...CONTACT, ...EMAIL, SKIP, SKIP, SKIP, SKIP);
+    await voiceActive(h);
+    expect([h.controller.getState().step, h.controller.isBusy()]).toEqual(['message', true]);
+  });
+});
+
+describe('capture-app — the voice notice across steps (REQ-0264, REQ-0265)', () => {
+  const FAIL = { generation: 1, cause: 'failure', code: 'connect_failed' } as const;
+  const closeWithFailure = (h: ReturnType<typeof harness>) => {
+    h.controller.dispatch({ type: 'voice-closing', ...FAIL } as JourneyEvent);
+    h.controller.dispatch({ type: 'voice-closed', ...FAIL } as JourneyEvent);
+  };
+  const noticeIn = (h: ReturnType<typeof harness>) => html(h.controller).includes('data-voice-error');
+
+  // @unit[capture-app]
+  it('shows the notice after a failed start, and typing keeps it (REQ-0264 happy)', async () => {
+    const h = harness();
+    await h.act(MIC);
+    closeWithFailure(h);
+    const shown = noticeIn(h);
+    await h.act(typed('name', 'Ana'));
+    expect([shown, noticeIn(h), h.controller.getState().voiceError]).toEqual([
+      true,
+      true,
+      { cause: 'failure', code: 'connect_failed' },
+    ]);
+  });
+
+  // @unit[capture-app]
+  it('clears the notice with the next mic press, which starts generation 2 (REQ-0264 edge)', async () => {
+    const h = harness();
+    await h.act(MIC);
+    closeWithFailure(h);
+    await h.act(MIC);
+    const state = h.controller.getState();
+    expect([state.voiceError, state.mode, noticeIn(h)]).toEqual([null, 'voice-starting', false]);
+  });
+
+  // @unit[capture-app]
+  it('shows no notice in review, and shows it again on a correction the visitor never cleared with the mic (REQ-0264, REQ-0265)', async () => {
+    const h = harness();
+    await h.act(MIC);
+    closeWithFailure(h);
+    await h.act(...TO_REVIEW);
+    const inReview = noticeIn(h);
+    await h.act(CORRECT);
+    expect([inReview, h.controller.getState().step, noticeIn(h)]).toEqual([false, 'correction', true]);
+  });
+
+  // @unit[capture-app]
+  it('shows no notice in submitting or accepted, with the error still in the state (REQ-0265)', async () => {
+    const h = harness();
+    await h.act(MIC);
+    closeWithFailure(h);
+    await h.act(...TO_REVIEW, SUBMIT);
+    expect([h.controller.getState().mode, noticeIn(h)]).toEqual(['accepted', false]);
+  });
+});
