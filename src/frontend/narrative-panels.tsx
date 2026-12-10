@@ -8,7 +8,8 @@
 // hand-off and 0 at 0.07 from it; the depth is d = min(1, 1.2 x progress); zoom = 1 + 0.04c + 0.08d,
 // brightness = 0.95 - 0.25d, saturation = 1.1 - 0.15d, mist = 0.65c, blur = 10c px; the text of a panel
 // cross-fades with the neighbour inside the same ±0.07 window (the prototype's own curve is not available);
-// only the visible panel holds its arrow, so a hidden panel has nothing to focus.
+// only the visible panel holds its arrow, so a hidden panel has nothing to focus; a hidden panel takes no pointer
+// event, so the shown one gets the press though the panels are stacked.
 import { ArrowDown } from 'lucide-react';
 import type { MouseEvent, ReactElement } from 'react';
 import type { NavAction } from './landing-page';
@@ -112,7 +113,9 @@ export function NarrativePanels({ progress, still, onAction }: NarrativePanelsPr
               data-panel={String(position)}
               data-visible={visible}
               aria-hidden={!visible}
-              className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-6 text-center"
+              // The panels are stacked: a hidden one, though transparent, would catch the press meant for the
+              // shown panel's arrow, so it takes no pointer event (REQ-0222, REQ-0223).
+              className={`absolute inset-0 flex flex-col items-center justify-center gap-4 px-6 text-center${visible ? '' : ' pointer-events-none'}`}
               style={{ opacity: panelOpacity(position, progress, still, look.visiblePanel) }}
             >
               {panel.lines.map((line, lineIndex) =>

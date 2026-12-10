@@ -4,9 +4,9 @@
 // into navigation actions (docs/design/frontend.md, site-navigation). Presentational; every text is React text.
 //
 // Assumptions (coder): "from 1024 px" is Tailwind's lg breakpoint; the navbar is `absolute`, so it sits at the
-// top of #inicio and leaves the screen with the page (REQ-0238); the focus rules of D25 and ADR-0018 need a DOM
-// and are left to the browser-level checks: this unit gives Cerrar and the dialog the attributes they need
-// (role, aria-modal) and Escape is the pure rule `escapeAction`, which landing-page wires to the document.
+// top of #inicio and leaves the screen with the page (REQ-0238). While the menu is open this unit applies the
+// focus rules of D25 and ADR-0018 itself: it listens for Escape on the document (the pure rule `escapeAction`),
+// moves the focus to Cerrar on open and back to the opener on close, and keeps Tab inside the dialog.
 import { Menu } from 'lucide-react';
 import { useEffect, useRef, type MouseEvent, type ReactElement } from 'react';
 import type { NavAction, SectionId } from './landing-page';
