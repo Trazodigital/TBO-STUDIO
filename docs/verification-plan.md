@@ -729,6 +729,21 @@ Tests and stubs in `src/frontend/`, one module per unit named after it.
   checks and the list of flows changed their literals and a `presentacion`
   block was added. No test of the 27 earlier names, requirements or attributes
   was weakened. The other existing test files only gained tests.
+- **Hidden panels take no press (review finding F1).** With no browser engine,
+  `narrative-panels.test.ts` reads hit-testing from the rendered tree: the
+  element carrying `data-panel` is the positioned full-screen panel and the
+  three are siblings in DOM order. An element takes no pointer event when it
+  or an ancestor is out of hit-testing (`invisible`, `hidden`, visibility
+  hidden, display none, the `hidden` or `inert` attribute); otherwise the
+  nearest of itself and its ancestors that sets pointer events
+  (`pointer-events-none`/`-auto`, style `pointerEvents`) decides. A panel's
+  stacking order is its z-index (style `zIndex`, `z-N`, `-z-N`, `z-[N]`,
+  else 0), a later sibling painting over an earlier one of equal z-index.
+  At 0, 0.475 and 1 no hidden panel painted over the shown one may hold an
+  element taking pointer events, and at 0.475 and 1 the shown panel's arrow
+  must take them. Either fix the review names passes: `pointer-events-none`
+  or `invisible` on every hidden panel, or a z-index putting the shown panel
+  on top.
 
 ## Assumptions of the integration tests
 

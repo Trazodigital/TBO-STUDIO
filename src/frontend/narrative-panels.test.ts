@@ -345,6 +345,88 @@ describe('narrative-panels — the track (panel track height 380..380 %)', () =>
   });
 });
 
+// Review finding F1: the three panels are stacked siblings, so a hidden panel painted over the shown one catches the
+// press meant for the shown panel's arrow (REQ-0222, REQ-0223). With no browser engine, hit-testing is read from the
+// rendered tree. Assumptions: the element carrying data-panel is the positioned full-screen panel, and the three are
+// siblings in DOM order; an element takes no pointer event when it or an ancestor is removed from hit-testing (class
+// `invisible` or `hidden`, style visibility hidden or display none, the `hidden` or `inert` attribute), else the
+// nearest of itself and its ancestors that sets pointer events decides (class pointer-events-none or -auto, style
+// pointerEvents), else it takes them; a panel's stacking order is its z-index (style zIndex, class z-N, -z-N or z-[N],
+// else 0), a later sibling painting over an earlier one of equal z-index. Any of the fixes the review names passes:
+// pointer-events-none or invisible on every hidden panel, or a z-index putting the shown panel on top.
+describe('narrative-panels — only the shown panel takes a press (REQ-0222, REQ-0223, finding F1)', () => {
+  const classesOf = (el: Element) => String(el.props.className ?? '').split(/\s+/).filter(Boolean);
+  const styleOf = (el: Element) => (el.props.style ?? {}) as Record<string, unknown>;
+  const isSet = (value: unknown) => value !== undefined && value !== null && value !== false;
+
+  function outOfHitTesting(el: Element): boolean {
+    const classes = classesOf(el);
+    const style = styleOf(el);
+    const byClass = classes.includes('invisible') || classes.includes('hidden');
+    const byStyle = style.visibility === 'hidden' || style.display === 'none';
+    return byClass || byStyle || isSet(el.props.hidden) || isSet(el.props.inert);
+  }
+
+  function ownPointerEvents(el: Element): 'none' | 'auto' | undefined {
+    const classes = classesOf(el);
+    const style = styleOf(el);
+    if (style.pointerEvents === 'none' || classes.includes('pointer-events-none')) return 'none';
+    if (style.pointerEvents !== undefined || classes.includes('pointer-events-auto')) return 'auto';
+    return undefined;
+  }
+
+  function takesPointer({ el, ancestors }: Found): boolean {
+    const chain = [el, ...[...ancestors].reverse()];
+    if (chain.some(outOfHitTesting)) return false;
+    return chain.map(ownPointerEvents).find((said) => said !== undefined) !== 'none';
+  }
+
+  /** Whether any element of the panel, itself or inside it, takes pointer events. */
+  function catchesPresses(panel: Found): boolean {
+    const hits: boolean[] = [];
+    walk(panel.el, (found) => void hits.push(takesPointer(found)), panel.ancestors);
+    return hits.some(Boolean);
+  }
+
+  function zIndexOf(el: Element): number {
+    const { zIndex } = styleOf(el);
+    if (typeof zIndex === 'number') return zIndex;
+    if (typeof zIndex === 'string' && /^-?\d+$/.test(zIndex)) return Number(zIndex);
+    for (const name of classesOf(el)) {
+      const match = /^(-?)z-(?:(\d+)|\[(-?\d+)\])$/.exec(name);
+      if (match) return Number(match[2] ?? match[3]) * (match[1] === '-' ? -1 : 1);
+    }
+    return 0;
+  }
+
+  /** The panel at index `hiddenAt` is painted under the one at `shownAt`. */
+  function paintedUnder(all: Found[], hiddenAt: number, shownAt: number): boolean {
+    const [hiddenZ, shownZ] = [all[hiddenAt], all[shownAt]].map((p) => (p ? zIndexOf(p.el) : 0));
+    return (hiddenZ ?? 0) < (shownZ ?? 0) || (hiddenZ === shownZ && hiddenAt < shownAt);
+  }
+
+  // @unit[narrative-panels]
+  it.each([0, 0.475, 1])('lets no hidden panel over the shown one catch a press, at progress %f', (progress) => {
+    const all = panelElements(panels(progress).tree);
+    const shownAt = all.findIndex((p) => String(p.el.props['data-visible']) === 'true');
+    const catching = all
+      .filter((panel, at) => at !== shownAt && catchesPresses(panel) && !paintedUnder(all, at, shownAt))
+      .map((panel) => String(panel.el.props['data-panel']));
+    expect([all.length, shownAt >= 0, catching]).toEqual([3, true, []]);
+  });
+
+  // @unit[narrative-panels]
+  it.each([0.475, 1])('keeps the arrow of the shown panel pressable, at progress %f', (progress) => {
+    const { tree } = panels(progress);
+    const [current] = visible(tree);
+    const inCurrent = (found: Found) => current !== undefined && found.ancestors.includes(current.el);
+    const arrows = findAll(tree, isControl).filter(inCurrent);
+    const [arrow] = arrows;
+    const pressable = arrow ? takesPointer(arrow) : false;
+    expect([arrows.length, arrow?.el.props.href, pressable]).toEqual([1, '#captura', true]);
+  });
+});
+
 describe('narrative-panels — nothing the visitor wrote reaches it (threat capture T and E)', () => {
   // @unit[narrative-panels] @security[input-validation]
   it('renders its texts as React text, never through dangerouslySetInnerHTML', () => {
