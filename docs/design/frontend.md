@@ -949,7 +949,10 @@ Panel 1 has no button; panels 2 and 3 have only the circular down arrow,
 bottom right, an `<a href="#captura">` that emits `go captura` (REQ-0222,
 REQ-0223, REQ-0257). From panel 2 the move goes straight to the inquiry
 without stopping at panel 3 (REQ-0223), since `page-scroller` scrolls to
-`#captura`, not to a panel.
+`#captura`, not to a panel. The three panels are stacked over one another,
+so a panel that is not the visible one takes no pointer event
+(`pointer-events-none`): a click or a tap on the shown panel's arrow reaches
+it, not a transparent panel painted over it (REQ-0222, REQ-0223).
 
 **The fade** (REQ-0218). Around the hand-offs at progress 0.3 and 0.65,
 within ±0.07 of each, the fade intensity *c* rises smoothly (smoothstep) to
