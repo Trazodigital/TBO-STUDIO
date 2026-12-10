@@ -1048,7 +1048,7 @@ REQ-0230).
 **Go to a section** (REQ-0212, REQ-0223, REQ-0235, REQ-0243): `inicio` is
 the top of the page; the others the top of their section. Smooth scroll, or
 an instant jump with reduced motion (REQ-0228). Then the focus moves to the
-section, as ADR-0018 proposes. The links write nothing to the address (D23).
+section, as ADR-0018 decides. The links write nothing to the address (D23).
 
 **Address** (threat *capture* T): at attach and on `hashchange`, the
 fragment is looked up in a fixed table of `#inicio`, `#captura`,
@@ -1265,7 +1265,7 @@ says; the rule of REQ-0255 binds them too. ⚠
 | D15 | Faro collector allowed origins | configuration review |
 | D16 | Wording of the base system instruction | open ⚠ |
 | D17 | Copy no requirement fixes | open ⚠ |
-| ADR-0018 | Focus moves to the section reached by a link, an arrow or the menu | proposed to the person |
+| ADR-0018 | Focus moves to the section reached by a link, an arrow or the menu | accepted, decided by the person |
 | ADR-0019 | The visitor has stopped after 150 ms without a scroll event | accepted, decided by the agent |
 | ADR-0020 | No time bound on the video's outcome for telemetry | accepted, decided by the agent |
 | D18 | Panel track 380 %, rest points 0, 0.475, 1, fades at 0.3 and 0.65 | assumed |
