@@ -355,7 +355,10 @@ describe('narrative-panels — the track (panel track height 380..380 %)', () =>
 // else 0), a later sibling painting over an earlier one of equal z-index. Any of the fixes the review names passes:
 // pointer-events-none or invisible on every hidden panel, or a z-index putting the shown panel on top.
 describe('narrative-panels — only the shown panel takes a press (REQ-0222, REQ-0223, finding F1)', () => {
-  const classesOf = (el: Element) => String(el.props.className ?? '').split(/\s+/).filter(Boolean);
+  const classesOf = (el: Element) => {
+    const names = String(el.props.className ?? '');
+    return names.split(/\s+/).filter(Boolean);
+  };
   const styleOf = (el: Element) => (el.props.style ?? {}) as Record<string, unknown>;
   const isSet = (value: unknown) => value !== undefined && value !== null && value !== false;
 
