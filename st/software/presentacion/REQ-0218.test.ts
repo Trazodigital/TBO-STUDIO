@@ -57,6 +57,22 @@ describe('REQ-0218 — the move between a narrative panel and the next one shows
     expect(faded(await frames(site, 120), 0, 1)).toEqual({ fadeWhileCrossing: true, sharpAtTheEnd: [0, 0, 1] });
   });
 
+  it('happy: from the second panel to the third, the same fade happens while one text fades out and the other in, and ends with the video sharp', async () => {
+    const site = openSite();
+    await site.videoResult();
+    site.window.drag(restPoints(site.window)[1]!);
+    await site.window.wait(200);
+    expect(faded(await frames(site, 120), 1, 2)).toEqual({ fadeWhileCrossing: true, sharpAtTheEnd: [0, 0, 1] });
+  });
+
+  it('edge: from the second panel back to the first, the same fade happens and ends with the video sharp', async () => {
+    const site = openSite();
+    await site.videoResult();
+    site.window.drag(restPoints(site.window)[1]!);
+    await site.window.wait(200);
+    expect(faded(await frames(site, -120), 1, 0)).toEqual({ fadeWhileCrossing: true, sharpAtTheEnd: [0, 0, 1] });
+  });
+
   it('edge: from the third panel back to the second, the same fade happens and ends with the video sharp', async () => {
     const site = openSite();
     await site.videoResult();

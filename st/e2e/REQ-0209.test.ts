@@ -18,9 +18,31 @@
  *   styles are bundled with the page): it does not load, or the browser does not let it play.
  *   "Confirm the brief" is the send accepted by the commercial destination, with the same nine
  *   fields delivered.
+ * - "An image or icon of the presentation not loading" holds by construction when the presentation
+ *   loads none of its own: the browser gets the page document (index.html, the document Vite serves
+ *   and builds from), whose only resource is the bundle's entry, and the bundle renders the page,
+ *   whose only address the browser loads is the background video's. An address the browser loads is
+ *   a src, srcSet or poster of any element, the data of an object, the href of a link, an SVG image
+ *   or use outside the page itself, or a url() in a style or a class; the page is sampled through
+ *   the panels, the menu, every question of the FAQ and the whole inquiry, with each video script.
  */
 import { describe, expect, it } from 'vitest';
-import { openSite, settled, useProduct, webhookPosts, type VideoScript } from '../support/product';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import {
+  findAll,
+  menuOf,
+  navOf,
+  openSite,
+  partOf,
+  pressNamed,
+  settled,
+  useProduct,
+  webhookPosts,
+  type PageNode,
+  type Site,
+  type VideoScript,
+} from '../support/product';
 
 useProduct();
 
@@ -46,6 +68,54 @@ async function complete(video: VideoScript) {
   };
 }
 
+/** Every address an element of the page makes the browser load (see the assumptions above). */
+function addresses(tree: readonly (PageNode | string)[]): string[] {
+  return findAll(tree, () => true).flatMap(({ type, props }) => {
+    const own = ['src', 'srcSet', 'poster'].map((name) => props[name]);
+    const data = type === 'object' ? [props.data] : [];
+    const hrefs = ['link', 'image', 'use', 'feImage'].includes(type)
+      ? [props.href, props.xlinkHref].filter((href) => typeof href !== 'string' || !href.startsWith('#'))
+      : [];
+    const styled = `${JSON.stringify(props.style ?? {})} ${String(props.className ?? '')}`;
+    const urls = [...styled.matchAll(/url\(([^)]*)\)/g)].map((match) => match[1]);
+    return [...own, ...data, ...hrefs, ...urls].filter((value): value is string => typeof value === 'string');
+  });
+}
+
+/** The visitor going through the presentation and the whole inquiry; every address the page loaded on the way. */
+async function loaded(video: VideoScript): Promise<{ site: Site; addresses: Set<string>; icons: number }> {
+  const site = openSite({ video });
+  await site.videoResult();
+  const seen = new Set<string>();
+  let icons = 0;
+  const look = () => {
+    const tree = site.render();
+    addresses(tree).forEach((address) => seen.add(address));
+    icons = Math.max(icons, findAll(tree, (node) => node.type === 'svg').length);
+  };
+  look();
+  for (const delta of [120, 120]) {
+    site.window.wheel(delta);
+    await site.window.wait(1300);
+    look();
+  }
+  pressNamed(site, navOf, 'MENU');
+  look();
+  pressNamed(site, menuOf, 'Cerrar');
+  for (const question of findAll([partOf(site.render(), 'preguntas')], (node) => node.type === 'button')) {
+    site.press(question);
+    look();
+  }
+  await site.visitor.captureAll();
+  look();
+  await site.visitor.review();
+  look();
+  await site.visitor.submit();
+  await settled(site);
+  look();
+  return { site, addresses: seen, icons };
+}
+
 describe('REQ-0209 — a failing presentation resource does not keep the visitor from starting or completing the inquiry', () => {
   it('happy: with every presentation resource available, the visitor completing the inquiry can confirm the brief', async () => {
     const done = await complete('plays');
@@ -57,5 +127,27 @@ describe('REQ-0209 — a failing presentation resource does not keep the visitor
     const unavailable = await complete('unavailable');
     const blocked = await complete('blocked');
     expect([unavailable, blocked]).toEqual([available, available]);
+  });
+
+  it('error: with an image or icon of the presentation not loading, the visitor can confirm the brief, since the presentation loads none of its own: its one resource besides the bundle is the background video, the case above', async () => {
+    const document = readFileSync(resolve('index.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+    const documentLoads = [...document.matchAll(/\b(?:src|href|srcset|poster|data)="([^"]*)"/g)].map(
+      (match) => match[1],
+    );
+    const runs = [];
+    for (const video of ['plays', 'unavailable', 'blocked'] as const) {
+      const { site, addresses: pageLoads, icons } = await loaded(video);
+      const [player] = findAll(site.render(), (node) => node.type === 'video');
+      runs.push({
+        pageLoads: [...pageLoads],
+        theVideo: [String(player?.props.src)],
+        inlineIcons: icons > 0,
+        confirmed: site.page().includes('data-outcome="accepted"') && webhookPosts(site).length === 1,
+      });
+    }
+    expect(documentLoads).toEqual(['/src/main.tsx']);
+    expect(runs.map((run) => [run.pageLoads, run.inlineIcons, run.confirmed])).toEqual(
+      runs.map((run) => [run.theVideo, true, true]),
+    );
   });
 });
