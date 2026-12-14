@@ -4,12 +4,12 @@
 // (docs/design/lead-submitter.md, D8, D9). Nothing of the brief is kept after
 // the response: no store, no cache, no module-scope state. The composition root
 // src/api/lead.ts wires the real adapters.
-import { checkLeadBrief } from './lead-brief-schema';
-import type { LeadLogRecord, LeadLogSink } from './lead-log-sink';
-import { guardLeadRequest } from './lead-request-guard';
-import { buildLeadResponse, responseCode, type ResponseOutcome } from './lead-response';
-import type { LeadWebhookClient } from './lead-webhook-client';
-import type { SubmitterConfig } from './submitter-config';
+import { checkLeadBrief } from './lead-brief-schema.js';
+import type { LeadLogRecord, LeadLogSink } from './lead-log-sink.js';
+import { guardLeadRequest } from './lead-request-guard.js';
+import { buildLeadResponse, responseCode, type ResponseOutcome } from './lead-response.js';
+import type { LeadWebhookClient } from './lead-webhook-client.js';
+import type { SubmitterConfig } from './submitter-config.js';
 
 export interface LeadHandlerDeps {
   config: SubmitterConfig;

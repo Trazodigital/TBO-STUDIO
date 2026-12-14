@@ -3,8 +3,8 @@
 // credential or an error code, never the key (docs/design/token-issuer.md,
 // ADR-0004, ADR-0010). No CORS header is ever sent.
 
-import type { IssuanceOutcome } from './gemini-token-source';
-import type { GuardVerdict } from './token-request-guard';
+import type { IssuanceOutcome } from './gemini-token-source.js';
+import type { GuardVerdict } from './token-request-guard.js';
 
 export type ResponseOutcome = IssuanceOutcome | Exclude<GuardVerdict, 'accepted'> | 'unconfigured' | 'internal_error';
 

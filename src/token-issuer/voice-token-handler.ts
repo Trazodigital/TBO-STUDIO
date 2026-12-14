@@ -4,11 +4,11 @@
 // (docs/design/token-issuer.md). The composition root src/api/voice-token.ts
 // wires the real adapters.
 
-import type { GeminiTokenSource } from './gemini-token-source';
-import type { IssuerConfig } from './issuer-config';
-import type { TokenLogRecord, TokenLogSink } from './token-log-sink';
-import { guardTokenRequest } from './token-request-guard';
-import { buildTokenResponse, responseCode, type ResponseOutcome } from './token-response';
+import type { GeminiTokenSource } from './gemini-token-source.js';
+import type { IssuerConfig } from './issuer-config.js';
+import type { TokenLogRecord, TokenLogSink } from './token-log-sink.js';
+import { guardTokenRequest } from './token-request-guard.js';
+import { buildTokenResponse, responseCode, type ResponseOutcome } from './token-response.js';
 
 export interface VoiceTokenHandlerDeps {
   /** The cold-start result of issuer-config. */

@@ -5,10 +5,14 @@
 import { GoogleGenAI, type CreateAuthTokenParameters } from '@google/genai';
 import { getDeadline, waitUntil } from '@vercel/functions';
 import { pino } from 'pino';
-import { createGeminiTokenSource, geminiClientOptions, type AuthTokensPort } from '../token-issuer/gemini-token-source';
-import { readIssuerConfig } from '../token-issuer/issuer-config';
-import { createTokenLogSink } from '../token-issuer/token-log-sink';
-import { handleVoiceTokenRequest } from '../token-issuer/voice-token-handler';
+import {
+  createGeminiTokenSource,
+  geminiClientOptions,
+  type AuthTokensPort,
+} from '../token-issuer/gemini-token-source.js';
+import { readIssuerConfig } from '../token-issuer/issuer-config.js';
+import { createTokenLogSink } from '../token-issuer/token-log-sink.js';
+import { handleVoiceTokenRequest } from '../token-issuer/voice-token-handler.js';
 
 const config = readIssuerConfig({
   GEMINI_API_KEY: process.env.GEMINI_API_KEY,

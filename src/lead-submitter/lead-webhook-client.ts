@@ -3,9 +3,9 @@
 // 8000 ms including redirects, and reports what it observed
 // (docs/design/lead-submitter.md, ADR-0006, ADR-0007, ADR-0013, D4).
 // Nothing of the upstream answer — body, headers, messages — is copied into the result.
-import { neutralizeCellText } from './cell-text-neutralizer';
-import { BRIEF_FIELDS, type LeadBrief } from './lead-brief-schema';
-import { classifyReceipt } from './receipt-classifier';
+import { neutralizeCellText } from './cell-text-neutralizer.js';
+import { BRIEF_FIELDS, type LeadBrief } from './lead-brief-schema.js';
+import { classifyReceipt } from './receipt-classifier.js';
 
 export type DeliveryOutcome =
   { kind: 'received' } | { kind: 'failed'; upstream_status: number | null } | { kind: 'timeout' };

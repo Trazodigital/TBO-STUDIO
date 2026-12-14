@@ -5,7 +5,7 @@
 // another model or prompt (threats token-request E, token-source E).
 
 import { Modality } from '@google/genai';
-import { llenarCampoDeclaration } from '../frontend/field-catalog';
+import { llenarCampoDeclaration } from '../frontend/field-catalog.js';
 
 export interface LiveConnectConstraints {
   model?: string;

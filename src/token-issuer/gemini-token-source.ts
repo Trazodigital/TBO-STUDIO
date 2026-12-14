@@ -4,7 +4,7 @@
 // (docs/design/token-issuer.md, ADR-0002, ADR-0008, ADR-0010).
 
 import { ApiError } from '@google/genai';
-import { buildLiveConnectConstraints, type LiveConnectConstraints } from './voice-session-constraints';
+import { buildLiveConnectConstraints, type LiveConnectConstraints } from './voice-session-constraints.js';
 
 export interface CredentialWindows {
   /** Seconds, 1..86400. */
