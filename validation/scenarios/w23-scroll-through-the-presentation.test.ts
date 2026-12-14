@@ -37,8 +37,11 @@ test('the page tells TBO in three panels, then the inquiry, the advantages, the 
   page,
 }) => {
   await openCapture(page);
+  for (const panel of landing.panels) {
+    await expect(page.locator('#inicio').getByText(panel, { exact: true }).first()).toBeAttached();
+  }
   const order = [
-    ...landing.panels.map((panel) => page.getByText(panel, { exact: true }).first()),
+    page.locator('#inicio'),
     page.locator('#captura'),
     page.locator('#ventajas'),
     page.locator('#preguntas'),
