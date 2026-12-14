@@ -19,6 +19,8 @@
  *   or invalid at cold start, a valid brief gets 503 delivery_unavailable and the
  *   webhook is never called.
  */
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ waitUntil: vi.fn<(promise: Promise<unknown>) => void>() }));
@@ -211,5 +213,24 @@ describe('lead composition root — start-up stops without a valid required sett
     const handler = await coldStart({ LOKI_PUSH_URL: 'https://logs-prod-000.grafana.net/loki/api/v1/push' });
     const response = await handler.fetch(post());
     expect(response.status).toBe(202);
+  });
+
+  it('uses explicit .js extensions on every relative runtime import for Node 24 ESM on Vercel (#51)', () => {
+    const root = new URL('../..', import.meta.url).pathname;
+    const files = [
+      'api/lead.ts',
+      'src/api/lead.ts',
+      ...readdirSync(join(root, 'src/lead-submitter'))
+        .filter((file) => file.endsWith('.ts') && !file.endsWith('.test.ts'))
+        .map((file) => `src/lead-submitter/${file}`),
+    ];
+    const missing: string[] = [];
+    for (const file of files) {
+      const source = readFileSync(join(root, file), 'utf8');
+      for (const match of source.matchAll(/^(?:import|export)\s+(?!type\b)[\s\S]*?from\s+['"](\.\.?\/[^'"]+)['"]/gm)) {
+        if (!match[1].endsWith('.js')) missing.push(`${file}: ${match[1]}`);
+      }
+    }
+    expect(missing).toEqual([]);
   });
 });

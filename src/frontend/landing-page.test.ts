@@ -23,6 +23,7 @@
 // internal href has an `onClick` that calls `preventDefault` and ends in `act({type: 'go', ...})` (the units' own
 // behaviour is tested in their files; this file tests the wiring). The capture controller is the real one over
 // doubles, with the `isBusy()` of the design. The markup is read as text and through the tree probe.
+import { readFileSync } from 'node:fs';
 import { cloneElement, createElement, Fragment, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -695,5 +696,26 @@ describe('landing-page — what the visitor wrote never reaches the page as mark
       p.events(),
       JSON.stringify(p.calls).includes('alert'),
     ]).toEqual([true, false, false, ['presentacion:start', 'presentacion:end'], false]);
+  });
+});
+
+describe('landing-page — stacking over advantages and system font on body (#51)', () => {
+  const zIndexOf = (className: unknown): number => {
+    const match = typeof className === 'string' ? /\bz-(\d+)\b/.exec(className) : null;
+    return match ? Number(match[1]) : 0;
+  };
+
+  // @unit[landing-page]
+  it('paints #captura above #ventajas so an open glass-select listbox is never covered by #ventajas', () => {
+    const { tree } = page().probe();
+    const captura = findAll(tree, (el) => el.type === 'section' && el.props.id === 'captura')[0];
+    const ventajas = findAll(tree, (el) => el.type === 'section' && el.props.id === 'ventajas')[0];
+    expect(zIndexOf(captura?.el.props.className)).toBeGreaterThan(zIndexOf(ventajas?.el.props.className));
+  });
+
+  // @unit[landing-page]
+  it('sets the approved system font stack on body in src/index.css (REQ-0233)', () => {
+    const css = readFileSync(new URL('../index.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/body[\s\S]*font-family:\s*"Helvetica Neue",\s*Helvetica,\s*Arial,\s*sans-serif/);
   });
 });
