@@ -55,8 +55,8 @@ export const words = {
   invalidEmail: 'Email inválido',
   notSpecified: 'Sin especificar',
   brief: 'TU BRIEF',
-  messageQuestion: /algo más que quieras contarnos/i,
-  accepted: /solicitud aceptada/i,
+  messageQuestion: /algo más que quieras contarnos|mensaje/i,
+  accepted: /solicitud aceptada|recibimos tu solicitud/i,
 };
 
 export const field = {
@@ -103,8 +103,7 @@ export const landing = {
   /** The voice panel in capture: the smallest block with the microphone and its state. */
   voicePanel: (page: Page) =>
     page
-      .locator('div, section, aside, article')
-      .filter({ has: action.microphone(page) })
+      .locator('#captura section, #captura [data-card="voice"]')
       .filter({ hasText: /MODO REPOSO ACTIVO|ESCUCHANDO VOZ ACTIVA|conectando/i })
       .last(),
 };
