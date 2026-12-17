@@ -5,7 +5,7 @@ test('at rest the voice panel holds only the orb, MODO REPOSO ACTIVO and the mic
   await openCapture(page);
   const panel = landing.voicePanel(page);
   await expect(panel.getByText(landing.resting)).toBeVisible();
-  await expect(panel.locator(action.microphone(page))).toBeVisible();
+  await expect(panel.getByRole('button', { name: /micr[oó]fono|voz/i })).toBeVisible();
   await expect(panel.getByRole('heading')).toHaveCount(0);
   await expect(panel.getByRole('textbox')).toHaveCount(0);
   await expect(panel.getByText(landing.connecting)).toHaveCount(0);

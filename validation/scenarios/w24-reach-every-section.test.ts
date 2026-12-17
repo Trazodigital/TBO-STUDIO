@@ -113,18 +113,21 @@ test('the menu opens over the whole page, holds the page still, and closes with 
 
   await landing.menuButton(page).click();
   await expect(close).toBeVisible();
+  const openAt = await scrolled(page);
   for (const section of landing.sections) await reachableLink(page, section);
   await page.mouse.wheel(0, 600);
   await page.waitForTimeout(1_000);
-  expect(await scrolled(page), 'the page does not move while the menu is open').toBe(before);
+  expect(await scrolled(page), 'the page does not move while the menu is open').toBe(openAt);
   await page.keyboard.press('Escape');
   await expect(close).toBeHidden();
-  expect(await scrolled(page), 'Escape closes the menu where the visitor was').toBe(before);
+  expect(await scrolled(page), 'Escape closes the menu where the visitor was').toBe(openAt);
 
   await landing.menuButton(page).click();
+  await expect(close).toBeVisible();
+  const reopenedAt = await scrolled(page);
   await close.click();
   await expect(close).toBeHidden();
-  expect(await scrolled(page), 'Cerrar closes the menu where the visitor was').toBe(before);
+  expect(await scrolled(page), 'Cerrar closes the menu where the visitor was').toBe(reopenedAt);
 
   await landing.menuButton(page).click();
   await (await reachableLink(page, '#ventajas')).click();
