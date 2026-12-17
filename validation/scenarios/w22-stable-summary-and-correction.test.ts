@@ -6,14 +6,14 @@ test('going back from the summary keeps every detail, and a correction shows in 
   const labels = await reachBrief(page, visitor);
 
   await action.backToCapture(page).click();
-  await expect(page.getByText(words.brief)).toBeHidden();
+  await expect(page.getByText(words.brief, { exact: true })).toBeHidden();
   await expect(field.name(page)).toHaveValue(visitor.name);
   await expect(field.email(page)).toHaveValue(visitor.email);
 
   const company = `${visitor.company} corregida`;
   await field.company(page).fill(company);
   await action.reviewAgain(page).first().click();
-  await expect(page.getByText(words.brief)).toBeVisible();
+  await expect(page.getByText(words.brief, { exact: true })).toBeVisible();
   for (const value of [visitor.name, visitor.email, visitor.phone, company, visitor.message, ...labels]) {
     if (value) await expect(page.getByText(value).first()).toBeVisible();
   }
@@ -27,7 +27,7 @@ test('a wrong e-mail written while correcting is caught before the summary', asy
   await field.email(page).fill('no-es-un-correo');
   await action.reviewAgain(page).first().click();
   await expect(page.getByText(words.invalidEmail)).toBeVisible();
-  await expect(page.getByText(words.brief)).toBeHidden();
+  await expect(page.getByText(words.brief, { exact: true })).toBeHidden();
   await expect(field.name(page)).toHaveValue(visitor.name);
 });
 
