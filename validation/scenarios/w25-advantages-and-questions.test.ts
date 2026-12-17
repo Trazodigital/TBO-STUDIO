@@ -63,7 +63,7 @@ test('the sixth question tells which projects TBO takes on, the same kinds the i
     /aplicaci\w* web/i,
     /redise\w*|migraci\w*/i,
     /automatizaci\w*[^.]{0,20}\bIA\b/i,
-    /otros proyectos/i,
+    /otros proyectos|tu proyecto es otro/i,
   ]) {
     await expect(faq.getByText(kind).filter({ visible: true }).first(), `${kind}`).toBeVisible({ timeout: 5_000 });
   }

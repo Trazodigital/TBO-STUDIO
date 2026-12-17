@@ -2,9 +2,9 @@
 // Turns an outcome into the HTTP response, carrying only an acceptance or an
 // error code, never the input or a setting (docs/design/lead-submitter.md,
 // ADR-0004). No CORS header is ever sent; the upstream status is logged, never answered.
-import type { SchemaResult } from './lead-brief-schema';
-import type { GuardVerdict } from './lead-request-guard';
-import type { DeliveryOutcome } from './lead-webhook-client';
+import type { SchemaResult } from './lead-brief-schema.js';
+import type { GuardVerdict } from './lead-request-guard.js';
+import type { DeliveryOutcome } from './lead-webhook-client.js';
 
 export type ResponseOutcome = DeliveryOutcome | GuardVerdict | SchemaResult | 'unconfigured' | 'internal_error';
 

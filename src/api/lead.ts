@@ -4,10 +4,10 @@
 
 import { getDeadline, waitUntil } from '@vercel/functions';
 import { pino } from 'pino';
-import { handleLeadRequest } from '../lead-submitter/lead-handler';
-import { createLeadLogSink } from '../lead-submitter/lead-log-sink';
-import { createLeadWebhookClient } from '../lead-submitter/lead-webhook-client';
-import { readSubmitterConfig } from '../lead-submitter/submitter-config';
+import { handleLeadRequest } from '../lead-submitter/lead-handler.js';
+import { createLeadLogSink } from '../lead-submitter/lead-log-sink.js';
+import { createLeadWebhookClient } from '../lead-submitter/lead-webhook-client.js';
+import { readSubmitterConfig } from '../lead-submitter/submitter-config.js';
 
 const config = readSubmitterConfig({
   LEAD_WEBHOOK_URL: process.env.LEAD_WEBHOOK_URL,

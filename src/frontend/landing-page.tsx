@@ -173,11 +173,11 @@ export function LandingPage({ controller }: { controller: LandingPageController 
         look={narrativeLook(progress, still).videoLook}
         onOutcome={controller.reportVideo}
       />
-      <section id="inicio" tabIndex={-1} className={section}>
+      <section id="inicio" tabIndex={-1} className="relative z-30 z-10 outline-none" style={{ zIndex: 30 }}>
         <SiteNavigation menuOpen={menuOpen} still={still} onAction={controller.act} />
         <NarrativePanels progress={progress} still={still} onAction={controller.act} />
       </section>
-      <section id="captura" tabIndex={-1} className={`${section} px-4 py-20`}>
+      <section id="captura" tabIndex={-1} className="relative z-20 z-10 px-4 py-20 outline-none" style={{ zIndex: 20 }}>
         <CaptureApp controller={controller.capture} still={still} />
       </section>
       <section id="ventajas" tabIndex={-1} className={section}>

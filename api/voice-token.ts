@@ -1,1 +1,1 @@
-export { default } from '../src/api/voice-token';
+export { default } from '../src/api/voice-token.js';

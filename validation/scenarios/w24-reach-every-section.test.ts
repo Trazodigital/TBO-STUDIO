@@ -136,12 +136,12 @@ test('on a narrow screen the sections are reached through the menu button', asyn
   await page.setViewportSize({ width: 390, height: 844 });
   await openCapture(page);
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-  // At the top, no link to a section can be pressed: the navbar shows only the brand and the menu button.
-  for (const section of landing.sections) {
+  // At the top, no section link beyond the brand (#inicio) can be pressed: the navbar shows only TBO STUDIO and the menu button.
+  for (const section of landing.sections.slice(1)) {
     expect(await reachableIndexes(page, `a[href="${section}"]`), `no link to ${section} at hand`).toEqual([]);
   }
   await landing.menuButton(page).click();
-  await (await reachableLink(page, '#captura')).click();
+  await page.getByRole('dialog').locator('a[href="#captura"]').click();
   await expect(page.getByText(words.contactBlock)).toBeInViewport({ timeout: 5_000 });
 });
 

@@ -8,6 +8,7 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: '.',
   testMatch: 'validation/scenarios/**/*.test.ts',
+  testIgnore: ['.qf/**', 'node_modules/**'],
   timeout: 120_000,
   retries: 0,
   reporter: [['list'], ['junit', { outputFile: 'reports/validation/junit.xml' }]],

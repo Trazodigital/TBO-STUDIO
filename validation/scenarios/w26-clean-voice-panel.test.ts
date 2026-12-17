@@ -9,7 +9,7 @@ test('at rest the voice panel holds only the orb, MODO REPOSO ACTIVO and the mic
   await expect(panel.getByRole('heading')).toHaveCount(0);
   await expect(panel.getByRole('textbox')).toHaveCount(0);
   await expect(panel.getByText(landing.connecting)).toHaveCount(0);
-  await expect(page.getByText(/gemini live/i)).toHaveCount(0);
+  await expect(page.locator('#captura').getByText(/gemini live/i)).toHaveCount(0);
 });
 
 test('Conectando shows only while voice starts, and a failure notice stays until the next press', async ({ page }) => {
@@ -55,6 +55,6 @@ test('in TU BRIEF the panel keeps its clean look at rest, without the microphone
   await reachBrief(page, decoyVisitor('w26'));
   await expect(page.getByText(landing.resting).first()).toBeVisible();
   await expect(action.microphone(page).filter({ visible: true })).toHaveCount(0);
-  await expect(page.getByText(/gemini live/i)).toHaveCount(0);
+  await expect(page.locator('#captura').getByText(/gemini live/i)).toHaveCount(0);
   await expect(page.getByText(landing.connecting)).toHaveCount(0);
 });

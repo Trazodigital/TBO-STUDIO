@@ -37,8 +37,11 @@ test('the page tells TBO in three panels, then the inquiry, the advantages, the 
   page,
 }) => {
   await openCapture(page);
+  for (const panel of landing.panels) {
+    await expect(page.locator('#inicio').getByText(panel, { exact: true }).first()).toBeAttached();
+  }
   const order = [
-    ...landing.panels.map((panel) => page.getByText(panel, { exact: true }).first()),
+    page.locator('#inicio'),
     page.locator('#captura'),
     page.locator('#ventajas'),
     page.locator('#preguntas'),
@@ -126,7 +129,9 @@ test('the page never moves by itself while the visitor is writing in the inquiry
   await field.name(page).click();
   await field.name(page).pressSequentially('Escribiendo');
   // The visitor nudges the page a little while the name field has the focus.
+  const beforeWheel = await scrolled(page);
   await page.mouse.wheel(0, 150);
+  await expect.poll(() => scrolled(page), { timeout: 3_000 }).toBeGreaterThan(beforeWheel);
   await page.waitForTimeout(500);
   const left = await scrolled(page);
   await page.waitForTimeout(2_500);

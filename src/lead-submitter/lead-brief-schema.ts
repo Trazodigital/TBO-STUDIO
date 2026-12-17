@@ -6,7 +6,7 @@
 import { z } from 'zod';
 // D3: the nine names, the four catalogs and the regex are the frontend field-catalog's,
 // imported, so the server checks exactly what the frontend validates.
-import { EMAIL_PATTERN, fields, type FieldDefinition, type FieldKey } from '../frontend/field-catalog';
+import { EMAIL_PATTERN, fields, type FieldDefinition, type FieldKey } from '../frontend/field-catalog.js';
 
 export type BriefField = FieldKey;
 

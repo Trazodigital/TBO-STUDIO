@@ -3,7 +3,7 @@
 // Loki after the response, bounded and fail-open (docs/design/lead-submitter.md,
 // ADR-0014, D7). Every line is built from the typed shape, never by copying a record.
 import { pino, type Logger } from 'pino';
-import type { LokiSettings } from './submitter-config';
+import type { LokiSettings } from './submitter-config.js';
 
 export type LeadLogEvent = 'tbo.envio.start' | 'tbo.envio.end' | 'tbo.envio.error';
 

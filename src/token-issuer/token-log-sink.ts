@@ -4,7 +4,7 @@
 // ADR-0011). Every line is built from the typed shape, never by copying a record.
 
 import { pino, type Logger } from 'pino';
-import type { LokiSettings } from './issuer-config';
+import type { LokiSettings } from './issuer-config.js';
 
 export type TokenLogEventName = 'tbo.voz_inicio.start' | 'tbo.voz_inicio.end' | 'tbo.voz_inicio.error';
 

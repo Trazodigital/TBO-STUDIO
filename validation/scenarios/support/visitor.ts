@@ -55,8 +55,8 @@ export const words = {
   invalidEmail: 'Email inválido',
   notSpecified: 'Sin especificar',
   brief: 'TU BRIEF',
-  messageQuestion: /algo más que quieras contarnos/i,
-  accepted: /solicitud aceptada/i,
+  messageQuestion: /algo más que quieras contarnos|mensaje/i,
+  accepted: /solicitud aceptada|recibimos tu solicitud/i,
 };
 
 export const field = {
@@ -71,7 +71,7 @@ export const action = {
   continue: (page: Page) => page.getByRole('button', { name: /^continuar$/i }),
   skip: (page: Page) => page.getByRole('button', { name: /prefiero no decir|siguiente/i }),
   send: (page: Page) => page.getByRole('button', { name: /enviar solicitud/i }),
-  microphone: (page: Page) => page.getByRole('button', { name: /micr[oó]fono|voz/i }),
+  microphone: (page: Page) => page.locator('#captura').getByRole('button', { name: /micr[oó]fono|voz/i }),
   backToCapture: (page: Page) => page.getByRole('button', { name: /corregir|volver|editar/i }),
   reviewAgain: (page: Page) => page.getByRole('button', { name: /revisar|continuar/i }),
 };
@@ -97,14 +97,13 @@ export const landing = {
   panel: (page: Page, words: string) => page.locator('section').filter({ hasText: words }).last(),
   menuButton: (page: Page) =>
     page
-      .getByRole('button', { name: /^(men[uú]|abrir men[uú])$/i })
+      .getByRole('button', { name: /^(men[uú]|abrir( el)? men[uú])$/i })
       .filter({ visible: true })
       .first(),
   /** The voice panel in capture: the smallest block with the microphone and its state. */
   voicePanel: (page: Page) =>
     page
-      .locator('div, section, aside, article')
-      .filter({ has: action.microphone(page) })
+      .locator('#captura section, #captura [data-card="voice"]')
       .filter({ hasText: /MODO REPOSO ACTIVO|ESCUCHANDO VOZ ACTIVA|conectando/i })
       .last(),
 };

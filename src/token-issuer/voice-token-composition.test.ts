@@ -25,6 +25,8 @@
  *   load of src/api/voice-token.ts and its dependencies against the 0.5 s
  *   budget; each test still cold-starts a fresh instance (vi.resetModules()).
  */
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => {
@@ -212,5 +214,24 @@ describe('voice-token composition root — start-up stops without a valid requir
     const handler = await coldStart({ LOKI_PUSH_URL: 'https://logs-prod-000.grafana.net/loki/api/v1/push' });
     const response = await handler.fetch(post());
     expect(response.status).toBe(200);
+  });
+
+  it('uses explicit .js extensions on every relative runtime import for Node 24 ESM on Vercel (#51)', () => {
+    const root = new URL('../..', import.meta.url).pathname;
+    const files = [
+      'api/voice-token.ts',
+      'src/api/voice-token.ts',
+      ...readdirSync(join(root, 'src/token-issuer'))
+        .filter((file) => file.endsWith('.ts') && !file.endsWith('.test.ts'))
+        .map((file) => `src/token-issuer/${file}`),
+    ];
+    const missing: string[] = [];
+    for (const file of files) {
+      const source = readFileSync(join(root, file), 'utf8');
+      for (const match of source.matchAll(/^(?:import|export)\s+(?!type\b)[\s\S]*?from\s+['"](\.\.?\/[^'"]+)['"]/gm)) {
+        if (!match[1].endsWith('.js')) missing.push(`${file}: ${match[1]}`);
+      }
+    }
+    expect(missing).toEqual([]);
   });
 });
