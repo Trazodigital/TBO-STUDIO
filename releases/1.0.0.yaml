@@ -1,0 +1,24 @@
+contract: release.v1
+version: 1.0.0
+changed:
+- qf.yaml
+- docs/requirements
+- docs/glossary.md
+- docs/wishes.md
+- docs/diagrams
+- docs/approvals
+- docs/architecture
+- docs/decisions
+- docs/architecture/stack.yaml
+- docs/design
+- src
+- docs/verification-plan.md
+- docs/configuration.md
+- it
+- st
+- observability
+- .framework
+- .github/workflows/quality_gates.yml
+- FRAMEWORK_FEEDBACK.md
+- validation/scenarios
+framework: v5.7.0
