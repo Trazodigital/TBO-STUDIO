@@ -4,108 +4,108 @@ environment:
   name: vercel-preview
   commit: fc7e37e06b412c80d0fc48837b40cc8081b3350d
 results:
-- scenario: validation/scenarios/w01-start-an-inquiry.test.ts
-  technique: acceptance test
-  result: pass
-- scenario: validation/scenarios/w02-share-contact-details.test.ts
-  technique: acceptance test
-  result: pass
-- scenario: validation/scenarios/w03-describe-the-project.test.ts
-  technique: acceptance test
-  result: pass
-- scenario: validation/scenarios/w04-message-and-summary.test.ts
-  technique: acceptance test
-  result: pass
-- scenario: validation/scenarios/w05-send-by-hand.test.ts
-  technique: acceptance test
-  result: pass
-- scenario: validation/scenarios/w10-decide-when-to-send.test.ts
-  technique: acceptance test
-  result: pass
-- scenario: validation/scenarios/w11-one-send-while-pending.test.ts
-  technique: acceptance test
-  result: pass
-- scenario: validation/scenarios/w12-only-valid-requests-arrive.test.ts
-  technique: acceptance test
-  result: pass
-- scenario: validation/scenarios/w13-clear-acceptance.test.ts
-  technique: acceptance test
-  result: pass
-- scenario: validation/scenarios/w14-keep-and-retry.test.ts
-  technique: acceptance test
-  result: pass
-- scenario: validation/scenarios/w20-keep-data-when-voice-fails.test.ts
-  technique: acceptance test
-  result: pass
-- scenario: validation/scenarios/w21-control-each-voice-start.test.ts
-  technique: acceptance test
-  result: pass
-- scenario: validation/scenarios/w22-stable-summary-and-correction.test.ts
-  technique: acceptance test
-  result: pass
-- scenario: validation/scenarios/w23-scroll-through-the-presentation.test.ts
-  technique: acceptance test
-  result: pass
-- scenario: validation/scenarios/w24-reach-every-section.test.ts
-  technique: acceptance test
-  result: pass
-- scenario: validation/scenarios/w25-advantages-and-questions.test.ts
-  technique: acceptance test
-  result: pass
-- scenario: validation/scenarios/w26-clean-voice-panel.test.ts
-  technique: acceptance test
-  result: pass
-- scenario: validation/scenarios/w27-reduced-motion.test.ts
-  technique: acceptance test
-  result: pass
-- scenario: validation/scenarios/w28-own-look-and-resources.test.ts
-  technique: acceptance test
-  result: pass
-- scenario: validation/scenarios/w06-switch-voice-and-typing-demo.md
-  technique: guided demo
-  result: pass
-- scenario: validation/scenarios/w07-voluntary-private-voice-demo.md
-  technique: guided demo
-  result: pass
-- scenario: validation/scenarios/w08-voice-data-in-the-form-demo.md
-  technique: guided demo
-  result: pass
-- scenario: validation/scenarios/w09-understand-voice-failures-demo.md
-  technique: guided demo
-  result: pass
-- scenario: validation/scenarios/w13-confirmation-wording-demo.md
-  technique: guided demo
-  result: pass
-- scenario: validation/scenarios/w15-useful-requests-for-sales-demo.md
-  technique: guided demo
-  result: pass
-- scenario: validation/scenarios/w16-failures-without-personal-data-demo.md
-  technique: guided demo
-  result: pass
-- scenario: validation/scenarios/w17-capture-only-demo.md
-  technique: guided demo
-  result: pass
-- scenario: validation/scenarios/w18-simple-no-own-storage-demo.md
-  technique: guided demo
-  result: pass
-- scenario: validation/scenarios/w19-product-before-technology-demo.md
-  technique: guided demo
-  result: pass
-- scenario: validation/scenarios/w20-voice-drop-mid-session-demo.md
-  technique: guided demo
-  result: pass
-- scenario: validation/scenarios/w23-presentation-feel-demo.md
-  technique: guided demo
-  result: pass
-- scenario: validation/scenarios/w25-texts-say-only-what-it-does-demo.md
-  technique: guided demo
-  result: pass
-- scenario: validation/scenarios/w26-voice-panel-states-demo.md
-  technique: guided demo
-  result: pass
-- scenario: validation/scenarios/w27-reduced-motion-demo.md
-  technique: guided demo
-  result: pass
-- scenario: validation/scenarios/w28-silk-veil-look-demo.md
-  technique: guided demo
-  result: pass
+  - scenario: validation/scenarios/w01-start-an-inquiry.test.ts
+    technique: acceptance test
+    result: pass
+  - scenario: validation/scenarios/w02-share-contact-details.test.ts
+    technique: acceptance test
+    result: pass
+  - scenario: validation/scenarios/w03-describe-the-project.test.ts
+    technique: acceptance test
+    result: pass
+  - scenario: validation/scenarios/w04-message-and-summary.test.ts
+    technique: acceptance test
+    result: pass
+  - scenario: validation/scenarios/w05-send-by-hand.test.ts
+    technique: acceptance test
+    result: pass
+  - scenario: validation/scenarios/w10-decide-when-to-send.test.ts
+    technique: acceptance test
+    result: pass
+  - scenario: validation/scenarios/w11-one-send-while-pending.test.ts
+    technique: acceptance test
+    result: pass
+  - scenario: validation/scenarios/w12-only-valid-requests-arrive.test.ts
+    technique: acceptance test
+    result: pass
+  - scenario: validation/scenarios/w13-clear-acceptance.test.ts
+    technique: acceptance test
+    result: pass
+  - scenario: validation/scenarios/w14-keep-and-retry.test.ts
+    technique: acceptance test
+    result: pass
+  - scenario: validation/scenarios/w20-keep-data-when-voice-fails.test.ts
+    technique: acceptance test
+    result: pass
+  - scenario: validation/scenarios/w21-control-each-voice-start.test.ts
+    technique: acceptance test
+    result: pass
+  - scenario: validation/scenarios/w22-stable-summary-and-correction.test.ts
+    technique: acceptance test
+    result: pass
+  - scenario: validation/scenarios/w23-scroll-through-the-presentation.test.ts
+    technique: acceptance test
+    result: pass
+  - scenario: validation/scenarios/w24-reach-every-section.test.ts
+    technique: acceptance test
+    result: pass
+  - scenario: validation/scenarios/w25-advantages-and-questions.test.ts
+    technique: acceptance test
+    result: pass
+  - scenario: validation/scenarios/w26-clean-voice-panel.test.ts
+    technique: acceptance test
+    result: pass
+  - scenario: validation/scenarios/w27-reduced-motion.test.ts
+    technique: acceptance test
+    result: pass
+  - scenario: validation/scenarios/w28-own-look-and-resources.test.ts
+    technique: acceptance test
+    result: pass
+  - scenario: validation/scenarios/w06-switch-voice-and-typing-demo.md
+    technique: guided demo
+    result: pass
+  - scenario: validation/scenarios/w07-voluntary-private-voice-demo.md
+    technique: guided demo
+    result: pass
+  - scenario: validation/scenarios/w08-voice-data-in-the-form-demo.md
+    technique: guided demo
+    result: pass
+  - scenario: validation/scenarios/w09-understand-voice-failures-demo.md
+    technique: guided demo
+    result: pass
+  - scenario: validation/scenarios/w13-confirmation-wording-demo.md
+    technique: guided demo
+    result: pass
+  - scenario: validation/scenarios/w15-useful-requests-for-sales-demo.md
+    technique: guided demo
+    result: pass
+  - scenario: validation/scenarios/w16-failures-without-personal-data-demo.md
+    technique: guided demo
+    result: pass
+  - scenario: validation/scenarios/w17-capture-only-demo.md
+    technique: guided demo
+    result: pass
+  - scenario: validation/scenarios/w18-simple-no-own-storage-demo.md
+    technique: guided demo
+    result: pass
+  - scenario: validation/scenarios/w19-product-before-technology-demo.md
+    technique: guided demo
+    result: pass
+  - scenario: validation/scenarios/w20-voice-drop-mid-session-demo.md
+    technique: guided demo
+    result: pass
+  - scenario: validation/scenarios/w23-presentation-feel-demo.md
+    technique: guided demo
+    result: pass
+  - scenario: validation/scenarios/w25-texts-say-only-what-it-does-demo.md
+    technique: guided demo
+    result: pass
+  - scenario: validation/scenarios/w26-voice-panel-states-demo.md
+    technique: guided demo
+    result: pass
+  - scenario: validation/scenarios/w27-reduced-motion-demo.md
+    technique: guided demo
+    result: pass
+  - scenario: validation/scenarios/w28-silk-veil-look-demo.md
+    technique: guided demo
+    result: pass
